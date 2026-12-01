@@ -1,8 +1,10 @@
 import type { Dictionary } from '../index';
 
 import { csW2 } from './cs.w2';
+import { csW3 } from './cs.w3';
 export const cs: Dictionary = {
   ...csW2,
+  ...csW3,
   'app.name': 'TeacherScreen',
   'app.tagline': 'Interaktivní tabule s widgety pro vaši třídu',
   'common.cancel': 'Zrušit',
@@ -84,6 +86,7 @@ export const cs: Dictionary = {
   'bar.prevScreen': "Předchozí obrazovka",
   'bar.nextScreen': "Další obrazovka",
   'editor.headerShow': "Menu",
+  'editor.moreMenu': "Další možnosti",
   'editor.headerHide': "Skrýt horní menu",
   'editor.zoom': "Velikost obsahu",
   'editor.zoomTip': "Menší % = plocha má víc místa a všechny widgety jsou menší. Platí i při prezentování.",

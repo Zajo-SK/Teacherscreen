@@ -400,7 +400,7 @@ export function CloudScreenButton({ screenId }: { screenId: string }) {
   if (!isBackendConfigured || status !== 'signedIn' || !screen) return null;
   return (
     <>
-      <button type="button" className="btn" data-testid="cloud-btn" onClick={() => setOpen(true)}>
+      <button type="button" className="glass-btn" data-testid="cloud-btn" onClick={() => setOpen(true)}>
         <Cloud size={18} aria-hidden /> <span className="hidden xl:inline">{t('cloud.btn')}</span>
       </button>
       <Modal open={open} onClose={() => setOpen(false)} title={t('cloud.modalTitle', { name: screen.name })}>

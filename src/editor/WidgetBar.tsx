@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, ChevronDown, ChevronUp, Image as ImageIcon, LayoutGrid, Pencil, Pin, PinOff } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, Image as ImageIcon, LayoutGrid, Pencil, Pin, PinOff, Redo2, Undo2 } from 'lucide-react';
+import { ScreenSwitcher } from './ScreenSwitcher';
 import { t } from '@/i18n';
 import type { TKey } from '@/i18n';
 import { useApp } from '@/store/useApp';
@@ -7,9 +8,9 @@ import { widgetDefinitions } from '@/widgets/registry';
 import type { WidgetDefinition } from '@/widgets/types';
 import { BackgroundPicker } from './BackgroundPicker';
 
-const CAT_COLOR: Record<string, string> = { content: 'var(--coral)', time: 'var(--sky)', class: 'var(--mint)', tools: 'var(--lilac)' };
+const CAT_COLOR: Record<string, string> = { content: 'var(--coral)', time: 'var(--sky)', class: 'var(--mint)', tools: 'var(--lilac)', games: 'var(--sun)' };
 const BAR_KEY = 'ts.bar';
-const DEFAULT_BAR = ['groups', 'picker', 'poll', 'traffic', 'text', 'image', 'timer', 'clock'];
+const DEFAULT_BAR = ['groups', 'picker', 'timer', 'text', 'traffic', 'mathquiz', 'slovak', 'memory'];
 
 function loadBar(): string[] {
   try {
@@ -55,6 +56,9 @@ export function WidgetBar({ screenId }: { screenId: string }) {
   const addWidget = useApp((s) => s.addWidget);
   const toast = useApp((s) => s.toast);
   const screen = useApp((s) => s.screens[screenId]);
+  const history = useApp((s) => s.history[screenId]);
+  const undo = useApp((s) => s.undo);
+  const redo = useApp((s) => s.redo);
   const [bar, setBar] = useState<string[]>(loadBar);
   const [panel, setPanel] = useState<'more' | 'bg' | null>(null);
   const [editing, setEditing] = useState(false);
@@ -117,7 +121,7 @@ export function WidgetBar({ screenId }: { screenId: string }) {
   if (collapsed) {
     return (
       <div className="pointer-events-none flex min-w-0 flex-1 justify-center">
-        <button type="button" className="btn pointer-events-auto gap-2 rounded-full bg-black/70 px-4 text-white shadow-lg backdrop-blur" data-testid="bar-expand" onClick={() => setCollapsed(false)}>
+        <button type="button" className="glass pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-base font-semibold" data-testid="bar-expand" onClick={() => setCollapsed(false)}>
           <ChevronUp size={18} aria-hidden /> {t('bar.expand')}
         </button>
       </div>
@@ -127,7 +131,7 @@ export function WidgetBar({ screenId }: { screenId: string }) {
   return (
     <div ref={root} className="pointer-events-none flex min-w-0 flex-1 flex-col items-center gap-2" data-testid="widget-bar" data-tour="palette">
       {panel === 'more' && (
-        <section aria-label={t('bar.more')} data-testid="bar-more" className="pointer-events-auto max-h-[60vh] w-full max-w-xl overflow-auto rounded-3xl bg-[#0b0f24]/95 p-4 text-white shadow-2xl backdrop-blur">
+        <section aria-label={t('bar.more')} data-testid="bar-more" style={{ background: 'rgba(20,16,48,.72)' }} className="glass pointer-events-auto max-h-[60vh] w-full max-w-xl overflow-auto rounded-3xl p-4">
           <div className="mb-3 flex items-center justify-between gap-2">
             <h2 className="display text-lg font-extrabold">{t('bar.moreTitle')}</h2>
             <button type="button" className="btn min-h-9 gap-1.5 rounded-full border-white/40 bg-transparent text-white" data-testid="bar-edit" aria-pressed={editing} onClick={() => setEditing(!editing)}>
@@ -147,12 +151,12 @@ export function WidgetBar({ screenId }: { screenId: string }) {
         </section>
       )}
       {panel === 'bg' && (
-        <section aria-label={t('editor.background')} data-testid="bar-bg" className="pointer-events-auto max-h-[60vh] w-full max-w-md overflow-auto rounded-3xl border border-line bg-surface p-4 text-fg shadow-2xl">
+        <section aria-label={t('editor.background')} data-testid="bar-bg" className="glass-strong pointer-events-auto max-h-[60vh] w-full max-w-md overflow-auto rounded-3xl p-4">
           <h2 className="display mb-2 text-lg font-extrabold">{t('editor.background')}</h2>
           <BackgroundPicker screenId={screenId} background={screen.background} />
         </section>
       )}
-      <div className="pointer-events-auto flex max-w-full items-end gap-1 rounded-[26px] bg-[#0b0f24]/90 px-3 pb-2 pt-2 shadow-2xl backdrop-blur">
+      <div className="glass pointer-events-auto flex max-w-full items-center gap-1 rounded-[28px] px-3 py-2" data-testid="dock">
         <div className="flex min-w-0 items-end gap-1 overflow-x-auto overflow-y-hidden pt-1">
           <button
             type="button"
@@ -184,7 +188,18 @@ export function WidgetBar({ screenId }: { screenId: string }) {
             </span>
           </button>
         </div>
-        <button type="button" className="btn btn-icon mb-5 ml-1 flex-none rounded-xl border-0 bg-white/10 text-white" aria-label={t('bar.collapse')} data-tip={t('bar.collapse')} data-testid="bar-collapse" onClick={() => { setPanel(null); setCollapsed(true); }}>
+        <span className="mx-1 h-9 w-px flex-none bg-white/40" aria-hidden />
+        <ScreenSwitcher screenId={screenId} />
+        <span className="mx-1 h-9 w-px flex-none bg-white/40" aria-hidden />
+        <div className="flex flex-none items-center" role="group" aria-label={t('common.undo')}>
+          <button type="button" className="glass-btn" aria-label={t('common.undo')} title={`${t('common.undo')} (Ctrl+Z)`} data-tour="undo" data-testid="undo" disabled={!history?.past.length} onClick={() => undo(screenId)}>
+            <Undo2 size={20} aria-hidden />
+          </button>
+          <button type="button" className="glass-btn" aria-label={t('common.redo')} title={`${t('common.redo')} (Ctrl+Y)`} data-testid="redo" disabled={!history?.future.length} onClick={() => redo(screenId)}>
+            <Redo2 size={20} aria-hidden />
+          </button>
+        </div>
+        <button type="button" className="glass-btn flex-none" aria-label={t('bar.collapse')} data-tip={t('bar.collapse')} data-testid="bar-collapse" onClick={() => { setPanel(null); setCollapsed(true); }}>
           <ChevronDown size={18} aria-hidden />
         </button>
       </div>

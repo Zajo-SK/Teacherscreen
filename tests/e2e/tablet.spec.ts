@@ -30,9 +30,7 @@ test.describe('9: tablet a veľká obrazovka', () => {
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     expect(await w.evaluate((e) => (e as HTMLElement).style.left)).not.toBe(before);
 
-    // prezentácia na tablete
-    await page.getByTestId('present-btn').click();
-    await expect(page.getByTestId('present-root')).toBeVisible();
+    // tabuľa vyplní plochu aj na tablete
     const pb = (await page.getByTestId('stage').boundingBox())!;
     expect(pb.width).toBeGreaterThan(vp.width * 0.9);
   });
@@ -41,8 +39,7 @@ test.describe('9: tablet a veľká obrazovka', () => {
     await page.setViewportSize({ width: 3840, height: 2160 });
     await openApp(page);
     await page.getByTestId('template-independent-work').getByRole('button', { name: /Použiť/ }).click();
-    await page.getByTestId('present-btn').click();
-    await expect(page.getByTestId('present-root')).toBeVisible();
+    await expect(page.getByTestId('stage')).toBeVisible();
     const sb = (await page.getByTestId('stage').boundingBox())!;
     expect(sb.width).toBeGreaterThan(3700);
     expect(sb.height).toBeGreaterThan(2000);

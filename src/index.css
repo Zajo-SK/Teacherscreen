@@ -19,8 +19,13 @@
   --mint: #2dd4a7;
   --sky: #38bdf8;
   --lilac: #b794f6;
-  --widget-bg: #ffffff;
+  --widget-bg: rgba(255, 255, 255, 0.72);
   --widget-fg: #1f1b2e;
+  --glass-bg: rgba(24, 20, 52, 0.5);
+  --glass-bg-strong: rgba(255, 255, 255, 0.72);
+  --glass-border: rgba(255, 255, 255, 0.4);
+  --glass-fg: #ffffff;
+  --glass-shadow: 0 10px 34px rgba(20, 16, 50, 0.22);
   --font-display: ui-rounded, 'SF Pro Rounded', 'Nunito', 'Segoe UI', system-ui, sans-serif;
   color-scheme: light;
 }
@@ -37,8 +42,11 @@
   --danger: #ff7aa2;
   --success: #4ade9f;
   --ring: #c1b7ff;
-  --widget-bg: #2a2540;
+  --widget-bg: rgba(34, 29, 56, 0.66);
   --widget-fg: #f4f1ff;
+  --glass-bg: rgba(20, 16, 40, 0.38);
+  --glass-bg-strong: rgba(30, 25, 52, 0.72);
+  --glass-border: rgba(255, 255, 255, 0.22);
   color-scheme: dark;
 }
 
@@ -123,6 +131,30 @@ body {
     font-family: var(--font-display);
     letter-spacing: -0.02em;
   }
+  /* Sklenené ovládacie prvky nad tabuľou (dock, lišty, panely). */
+  .glass {
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    color: var(--glass-fg);
+    box-shadow: var(--glass-shadow);
+    -webkit-backdrop-filter: blur(18px) saturate(1.5);
+    backdrop-filter: blur(18px) saturate(1.5);
+  }
+  .glass-strong {
+    background: var(--glass-bg-strong);
+    border: 1px solid var(--glass-border);
+    color: var(--text);
+    box-shadow: var(--glass-shadow);
+    -webkit-backdrop-filter: blur(22px) saturate(1.6);
+    backdrop-filter: blur(22px) saturate(1.6);
+  }
+  .glass-btn {
+    @apply inline-flex min-h-10 min-w-10 select-none items-center justify-center gap-1.5 rounded-2xl border-0 bg-white/0 px-2 text-sm font-semibold transition-all duration-150 hover:bg-white/25 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent;
+    color: inherit;
+  }
+  .glass-btn[aria-pressed='true'] {
+    @apply bg-white/30;
+  }
   .wordmark {
     background: linear-gradient(90deg, var(--primary), var(--coral) 60%, var(--sun));
     -webkit-background-clip: text;
@@ -194,6 +226,16 @@ body {
 .ts-alarm {
   animation: ts-flash 0.8s ease-in-out 5;
 }
+@keyframes ts-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+.ts-shake {
+  animation: ts-shake 0.35s ease-in-out;
+}
 @keyframes ts-pop {
   0% { transform: scale(0.85); opacity: 0.4; }
   100% { transform: scale(1); opacity: 1; }
@@ -202,7 +244,7 @@ body {
   animation: ts-pop 0.25s ease-out;
 }
 @media (prefers-reduced-motion: reduce) {
-  .ts-alarm, .ts-pop { animation: none; }
+  .ts-alarm, .ts-pop, .ts-shake { animation: none; }
   * { scroll-behavior: auto !important; }
 }
 

@@ -48,7 +48,8 @@ test.describe('používateľský zážitok', () => {
     await page.getByTestId('widget-gear').hover();
     await expect(page.getByRole('tooltip')).toContainText('Otvoriť nastavenia');
     // popisok funguje aj v modálnom okne
-    await page.getByRole('button', { name: 'Exportovať' }).click();
+    await page.getByTestId('more-menu').click();
+    await page.getByTestId('export-btn').click();
     await page.getByRole('dialog').getByRole('button', { name: 'Zavrieť' }).hover();
     await expect(page.getByRole('tooltip')).toContainText('Zavrieť');
   });
@@ -62,6 +63,7 @@ test.describe('používateľský zážitok', () => {
     await expect(page.getByTestId('inspector')).toHaveCount(0); // panel je predvolene skrytý obrazovke je panel skrytý…
     await page.getByTestId('widget-gear').click(); // …otvorí ho koliesko na widgete
     await expect(page.getByTestId('inspector').getByLabel('Minúty')).toBeVisible();
+    await page.getByTestId('more-menu').click();
     await page.getByTestId('inspector-toggle').click();
     await expect(page.getByTestId('inspector')).toHaveCount(0);
     await page.getByTestId('widget-gear').click(); // …a znova ho otvorí

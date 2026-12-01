@@ -1,7 +1,9 @@
 import type { Dictionary } from '../index';
 import { ruW2 } from './ru.w2';
+import { ruW3 } from './ru.w3';
 export const ru: Dictionary = {
   ...ruW2,
+  ...ruW3,
   'app.name': 'TeacherScreen',
   'app.tagline': 'Интерактивная доска с виджетами для вашего класса',
   'common.cancel': 'Отмена',
@@ -83,6 +85,7 @@ export const ru: Dictionary = {
   'bar.prevScreen': "Предыдущий экран",
   'bar.nextScreen': "Следующий экран",
   'editor.headerShow': "Меню",
+  'editor.moreMenu': "Дополнительно",
   'editor.headerHide': "Скрыть верхнее меню",
   'editor.zoom': "Размер содержимого",
   'editor.zoomTip': "Меньше % = больше места на доске, все виджеты становятся меньше. Действует и при показе.",

@@ -37,8 +37,8 @@ function ScreenCard({ screen }: { screen: Screen }) {
           {t('home.widgetsCount', { n: screen.widgets.length })} · {t('home.updated', { when: relativeTime(screen.updatedAt) })}
         </p>
         <div className="mt-auto flex flex-wrap gap-1">
-          <button type="button" className="btn btn-primary min-h-10 flex-1" onClick={() => navigate({ name: 'present', id: screen.id })}>
-            <Play size={16} aria-hidden /> {t('home.present')}
+          <button type="button" className="btn btn-primary min-h-10 flex-1" onClick={() => navigate({ name: 'edit', id: screen.id })}>
+            <Play size={16} aria-hidden /> {t('common.open')}
           </button>
           <button type="button" className="btn btn-icon min-h-10" title={t('home.edit')} aria-label={`${t('home.edit')}: ${screen.name}`} onClick={() => navigate({ name: 'edit', id: screen.id })}>
             <Pencil size={16} aria-hidden />
@@ -109,8 +109,8 @@ function DeckSection({ deck, screens }: { deck: Deck; screens: Screen[] }) {
     <section aria-label={deck.name} className="mb-8 rounded-2xl border border-dashed border-line p-3">
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <input className="input max-w-xs font-bold" aria-label={t('home.deckName')} value={deck.name} maxLength={120} onChange={(e) => renameDeck(deck.id, e.target.value)} />
-        <button type="button" className="btn" disabled={!screens.length} onClick={() => screens[0] && navigate({ name: 'present', id: screens[0].id })}>
-          <Play size={16} aria-hidden /> {t('home.present')}
+        <button type="button" className="btn" disabled={!screens.length} onClick={() => screens[0] && navigate({ name: 'edit', id: screens[0].id })}>
+          <Play size={16} aria-hidden /> {t('common.open')}
         </button>
         <button type="button" className="btn" onClick={() => navigate({ name: 'edit', id: createScreen({ deckId: deck.id }) })}>
           <Plus size={16} aria-hidden /> {t('home.new')}

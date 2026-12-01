@@ -3,15 +3,13 @@ import { useSyncExternalStore } from 'react';
 export type Route =
   | { name: 'home' }
   | { name: 'edit'; id: string }
-  | { name: 'present'; id: string }
   | { name: 'admin' }
   | { name: 'shared'; token: string };
 
 export function parseHash(hash: string): Route {
   const path = hash.replace(/^#/, '').replace(/^\/+/, '');
   const [a, b] = path.split('/');
-  if (a === 'edit' && b) return { name: 'edit', id: decodeURIComponent(b) };
-  if (a === 'present' && b) return { name: 'present', id: decodeURIComponent(b) };
+  if ((a === 'edit' || a === 'present') && b) return { name: 'edit', id: decodeURIComponent(b) }; // #/present/… zostáva funkčný (starý odkaz)
   if (a === 'admin') return { name: 'admin' };
   if (a === 'shared' && b && /^[A-Za-z0-9]{16,128}$/.test(b)) return { name: 'shared', token: b };
   return { name: 'home' };

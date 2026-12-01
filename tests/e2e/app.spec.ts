@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures';
 import { readFileSync } from 'node:fs';
-import { addWidget, dragBy, newScreen, openApp, openSection, PNG_2x1, rectOf, stageScale, waitSaved, widget } from './helpers';
+import { addWidget, dragBy, newScreen, openApp, openInspectorPanel, openSection, PNG_2x1, rectOf, stageScale, waitSaved, widget } from './helpers';
 
 test.describe('akceptačné scenáre', () => {
   test('1–4: otvorenie bez registrácie, nová obrazovka, 5 widgetov, presun, zmena veľkosti, nastavenia', async ({ page }) => {
@@ -128,6 +128,7 @@ test.describe('akceptačné scenáre', () => {
     await addWidget(page, 'steps');
     await addWidget(page, 'qr');
     await waitSaved(page);
+    await page.getByTestId('more-menu').click();
     await page.getByTestId('export-btn').click();
     const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('dialog').getByRole('button', { name: 'Exportovať', exact: true }).click()]);
     const path = testInfo.outputPath('export.json');
@@ -151,37 +152,25 @@ test.describe('akceptačné scenáre', () => {
     await expect(page.getByTestId('screen-card')).toHaveCount(2);
   });
 
-  test('10: prezentačný režim – bez ovládacích prvkov editora, klávesnica a návrat do editora', async ({ page }) => {
+  test('10: jeden živý režim – bez tlačidla Prezentovať, widget sa ovláda aj presúva na mieste, staré odkazy fungujú', async ({ page }) => {
     await openApp(page);
-    await newScreen(page);
-    await addWidget(page, 'clock');
-    await page.getByRole('button', { name: /Pridať obrazovku/ }).click();
+    await newScreen(page, false);
     await addWidget(page, 'timer');
-    await page.getByRole('button', { name: 'Predošlá obrazovka' }).click();
-    await page.getByTestId('present-btn').click();
-    await expect(page.getByTestId('present-root')).toBeVisible();
-    await expect(page.getByTestId('add-text')).toHaveCount(0);
-    await expect(page.locator('[data-handle]')).toHaveCount(0);
-    await expect(page.locator('[data-drag-handle]')).toHaveCount(0);
-    await expect(widget(page, 'clock')).toBeVisible();
+    await expect(page.getByTestId('present-btn')).toHaveCount(0);
 
-    // žiadne náhodné presúvanie počas prezentácie
-    const before = await rectOf(widget(page, 'clock'));
-    const box = (await widget(page, 'clock').boundingBox())!;
-    await dragBy(page, { x: box.x + box.width / 2, y: box.y + box.height / 2 }, 150, 90);
-    expect(await rectOf(widget(page, 'clock'))).toEqual(before);
+    // widget sa dá ovládať aj presunúť v tom istom režime (bez prepínania)
+    await expect(widget(page, 'timer').getByTestId('timer-display')).toBeVisible();
+    const before = await rectOf(widget(page, 'timer'));
+    const box = (await widget(page, 'timer').boundingBox())!;
+    await dragBy(page, { x: box.x + 14, y: box.y + 14 }, 150, 90);
+    expect(await rectOf(widget(page, 'timer'))).not.toEqual(before);
 
-    await page.keyboard.press('ArrowRight');
-    await expect(widget(page, 'timer')).toBeVisible();
-    await page.keyboard.press('ArrowLeft');
-    await expect(widget(page, 'clock')).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(page.getByTestId('stage')).toBeVisible();
-    await expect(page.getByTestId('add-text')).toBeVisible();
-
-    await page.getByTestId('present-btn').click();
-    await page.getByTestId('back-to-editor').click();
+    // starý odkaz #/present/ID otvorí tú istú živú tabuľu
+    const url = page.url();
+    expect(url).toContain('#/edit/');
+    await page.goto(url.replace('#/edit/', '#/present/'));
     await expect(page.getByTestId('editor-root')).toBeVisible();
+    await expect(widget(page, 'timer')).toBeVisible();
   });
 
   test('widgety: klávesové skratky, kopírovanie, odstránenie a obnovenie, uzamknutie, vrstvy', async ({ page }) => {
@@ -264,7 +253,7 @@ test.describe('akceptačné scenáre', () => {
     }
     // pomer strán
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.getByTestId('inspector-toggle').click();
+    await openInspectorPanel(page);
     await page.locator('[data-testid="stage"]').click({ position: { x: 4, y: 4 } });
     await page.getByLabel('Pomer strán').selectOption('4:3');
     const after = await rects();
@@ -355,7 +344,7 @@ test.describe('akceptačné scenáre', () => {
     await page.reload();
     await expect(widget(page, 'groups')).toContainText('Skupina 1');
     // druhá trieda použitá v inom widgete tej istej obrazovky
-    await page.getByTestId('inspector-toggle').click();
+    await openInspectorPanel(page);
     await addWidget(page, 'picker');
     await page.getByTestId('inspector').getByLabel('Trieda').selectOption({ label: '7.B (4)' });
     await expect(widget(page, 'picker')).toContainText('Zostáva 4 z 4');

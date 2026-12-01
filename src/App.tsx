@@ -8,7 +8,6 @@ import { AdminPage } from '@/backend/AdminPage';
 import { SharedPage } from '@/backend/SharedPage';
 import { Editor } from '@/pages/Editor';
 import { HomePage } from '@/pages/Home';
-import { Present } from '@/pages/Present';
 
 function useTheme() {
   const theme = useApp((s) => s.settings.theme);
@@ -69,7 +68,6 @@ export function App() {
       <div id="main">
         {route.name === 'home' && <HomePage />}
         {route.name === 'edit' && <Editor key={route.id} id={route.id} />}
-        {route.name === 'present' && <Present id={route.id} />}
         {route.name === 'admin' && <AdminPage />}
         {route.name === 'shared' && <SharedPage token={route.token} />}
       </div>

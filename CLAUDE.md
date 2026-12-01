@@ -22,7 +22,8 @@ lucide-react, pdfjs-dist (legacy build, lazy), voliteľný Supabase backend (`sr
 - Widget = súbor `src/widgets/defs/<typ>.tsx` (schema zod s `.catch` predvolbami, Component, Settings) + riadok
   v `src/widgets/registry.ts` + typ v `WidgetType` (`src/types.ts`). Interaktívne prvky vo widgete: `data-no-drag`.
   Rozmery vo widgetoch cez container query jednotky (`cqw/cqh/cqmin`) v `.widget-body`.
-- Editor: `src/pages/Editor.tsx` (plávajúce horné menu, `WidgetBar` dole, `ScreenSwitcher`, `Inspector` vpravo).
+- Editor: `src/pages/Editor.tsx` – sklenené pilulky hore (názov/stav vľavo, zoom, celá obrazovka a menu „⋯“ vpravo), dolný dock `WidgetBar` (obsahuje aj `ScreenSwitcher` a späť/znova), plávajúci `Inspector`. Je len jeden živý režim: samostatná prezentácia neexistuje (`#/present/ID` sa otvorí ako editor). Pomocné sklenené triedy `.glass`, `.glass-strong`, `.glass-btn` sú v `src/index.css`.
+- Hry (kategória `games`): čistá logika v `src/lib/games.ts` (s testami), spoločný `src/widgets/games/QuizBoard.tsx`; widgety `mathquiz`, `slovak`, `memory`.
 - Náhľady obrazoviek (`ScreenThumb`) vykresľujú skutočné widgety (inert, len keď sú vo výhľade).
 
 ## Preklady (dôležité)

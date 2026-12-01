@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, ChevronDown, ChevronUp, Image as ImageIcon, LayoutGrid, Pencil, Pin, PinOff, Redo2, Undo2 } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, Gamepad2, Image as ImageIcon, LayoutGrid, Pencil, Pin, PinOff, Redo2, Undo2 } from 'lucide-react';
 import { ScreenSwitcher } from './ScreenSwitcher';
 import { t } from '@/i18n';
 import type { TKey } from '@/i18n';
@@ -10,7 +10,7 @@ import { BackgroundPicker } from './BackgroundPicker';
 
 const CAT_COLOR: Record<string, string> = { content: 'var(--coral)', time: 'var(--sky)', class: 'var(--mint)', tools: 'var(--lilac)', games: 'var(--sun)' };
 const BAR_KEY = 'ts.bar';
-const DEFAULT_BAR = ['groups', 'picker', 'timer', 'text', 'traffic', 'mathquiz', 'slovak', 'memory'];
+const DEFAULT_BAR = ['groups', 'picker', 'poll', 'traffic', 'text', 'image', 'timer', 'clock'];
 
 function loadBar(): string[] {
   try {
@@ -60,7 +60,7 @@ export function WidgetBar({ screenId }: { screenId: string }) {
   const undo = useApp((s) => s.undo);
   const redo = useApp((s) => s.redo);
   const [bar, setBar] = useState<string[]>(loadBar);
-  const [panel, setPanel] = useState<'more' | 'bg' | null>(null);
+  const [panel, setPanel] = useState<'more' | 'bg' | 'games' | null>(null);
   const [editing, setEditing] = useState(false);
   const [collapsed, setCollapsed] = useState(() => {
     try {
@@ -109,8 +109,11 @@ export function WidgetBar({ screenId }: { screenId: string }) {
 
   if (!screen) return null;
   const byType = new Map(widgetDefinitions.map((d) => [d.type as string, d]));
-  const pinned = bar.map((x) => byType.get(x)).filter((d): d is WidgetDefinition => !!d);
-  const rest = widgetDefinitions.filter((d) => !bar.includes(d.type));
+  // Hry majú vlastnú ponuku (tlačidlo „Hry“), preto sa nezobrazujú medzi pripnutými ani v paneli „Viac“.
+  const tools = widgetDefinitions.filter((d) => d.category !== 'games');
+  const games = widgetDefinitions.filter((d) => d.category === 'games');
+  const pinned = bar.map((x) => byType.get(x)).filter((d): d is WidgetDefinition => !!d && d.category !== 'games');
+  const rest = tools.filter((d) => !bar.includes(d.type));
 
   const add = (d: WidgetDefinition) => {
     if (addWidget(screenId, d.type)) toast(t('editor.widgetAdded', { name: t(d.label) }), { ms: 1500 });
@@ -141,13 +144,42 @@ export function WidgetBar({ screenId }: { screenId: string }) {
           </div>
           {editing && <p className="mb-3 rounded-xl border border-dashed border-white/40 p-2 text-sm text-white/80">{t('bar.editHint')}</p>}
           <ul className="grid grid-cols-4 gap-x-1 gap-y-2 sm:grid-cols-5">
-            {(editing ? widgetDefinitions : rest).map((d) => (
+            {(editing ? tools : rest).map((d) => (
               <li key={d.type} className="flex justify-center">
                 <Tile labelled def={d} editing={editing} pinned={bar.includes(d.type)} onClick={() => (editing ? toggle(d) : add(d))} />
               </li>
             ))}
           </ul>
           {!editing && rest.length === 0 && <p className="text-sm text-white/70">{t('bar.allPinned')}</p>}
+        </section>
+      )}
+      {panel === 'games' && (
+        <section aria-label={t('bar.gamesTitle')} data-testid="bar-games" style={{ background: 'rgba(20,16,48,.72)' }} className="glass pointer-events-auto max-h-[60vh] w-full max-w-2xl overflow-auto rounded-3xl p-4">
+          <h2 className="display mb-3 text-lg font-extrabold">{t('bar.gamesTitle')}</h2>
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {games.map((d) => {
+              const Icon = d.icon;
+              return (
+                <li key={d.type}>
+                  <button
+                    type="button"
+                    data-testid={`game-card-${d.type}`}
+                    onClick={() => add(d)}
+                    className="flex h-full w-full items-start gap-3 rounded-2xl border border-white/30 bg-white/10 p-3 text-left transition-colors hover:bg-white/20 active:scale-[0.98]"
+                  >
+                    <span className="grid h-14 w-14 flex-none place-items-center rounded-2xl shadow-[inset_0_-3px_0_rgb(0_0_0/0.2)]" style={{ background: 'var(--sun)' }}>
+                      <Icon size={28} aria-hidden color="#1f1b2e" />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-base font-extrabold">{t(d.label)}</span>
+                      <span className="block text-sm text-white/80">{t(d.description)}</span>
+                      <span className="mt-1 block text-xs font-bold text-white/70">{t(d.type === 'game-tug' ? 'bar.gamesPlayers2' : 'bar.gamesPlayers')}</span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
         </section>
       )}
       {panel === 'bg' && (
@@ -174,6 +206,19 @@ export function WidgetBar({ screenId }: { screenId: string }) {
           {pinned.map((d) => (
             <Tile key={d.type} def={d} onClick={() => add(d)} />
           ))}
+          <button
+            type="button"
+            data-testid="bar-games-btn"
+            data-tip={t('bar.gamesTip')}
+            aria-label={t('bar.games')}
+            aria-expanded={panel === 'games'}
+            onClick={() => setPanel(panel === 'games' ? null : 'games')}
+            className="flex w-[54px] flex-none flex-col items-center gap-1 rounded-2xl px-1 py-1 text-center text-xs font-bold normal-case tracking-normal text-white transition-transform duration-150 hover:-translate-y-0.5 active:scale-95"
+          >
+            <span className="grid h-12 w-12 place-items-center rounded-2xl shadow-[inset_0_-3px_0_rgb(0_0_0/0.2)]" style={{ background: 'var(--sun)', outline: panel === 'games' ? '3px solid #fff' : undefined, outlineOffset: 2 }}>
+              <Gamepad2 size={24} aria-hidden color="#1f1b2e" />
+            </span>
+          </button>
           <button
             type="button"
             data-testid="bar-more-btn"

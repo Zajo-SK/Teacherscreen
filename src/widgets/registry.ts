@@ -28,9 +28,7 @@ import { videoWidget } from './defs/video';
 import { embedWidget } from './defs/embed';
 import { pdfWidget } from './defs/pdf';
 import { mindmapWidget } from './defs/mindmap';
-import { mathquizWidget } from './defs/mathquiz';
-import { slovakWidget } from './defs/slovak';
-import { memoryWidget } from './defs/memory';
+import { gameBalloonsWidget, gameFillWidget, gameTrackWidget, gameTugWidget } from './defs/games';
 
 /**
  * Register widgetov. Nový widget = nový súbor v `defs/` + jeden riadok tu (+ preklady v i18n).
@@ -64,9 +62,10 @@ const ALL: WidgetDefinition[] = [
   embedWidget,
   pdfWidget,
   mindmapWidget,
-  mathquizWidget,
-  slovakWidget,
-  memoryWidget,
+  gameTrackWidget,
+  gameBalloonsWidget,
+  gameFillWidget,
+  gameTugWidget,
 ];
 
 const BY_TYPE = new Map<string, WidgetDefinition>(ALL.map((d) => [d.type, d]));

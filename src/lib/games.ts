@@ -40,6 +40,18 @@ function numericOptions(answer: number, rand: Rand, upper: number): string[] {
   return shuffle([...set], rand).map(String);
 }
 
+/** Povolené rozsahy čísel podľa typu úloh (1. stupeň: do 10, 20, 100; násobilka do 5 alebo 10; „doplň do“ 10 alebo 20). */
+export function rangesFor(mode: MathMode): number[] {
+  if (mode === 'mul') return [5, 10];
+  if (mode === 'complete') return [10, 20];
+  return [10, 20, 100];
+}
+
+export function validRange(mode: MathMode, max: number): number {
+  const r = rangesFor(mode);
+  return r.includes(max) ? max : r.includes(20) ? 20 : r[r.length - 1]!;
+}
+
 export function mathQuestion(mode: MathMode, max: number, rand: Rand = Math.random): Question {
   switch (mode) {
     case 'sub': {
@@ -181,45 +193,4 @@ export function slovakQuestion(mode: SlovakMode, rand: Rand = Math.random): Ques
   const first = w.word[0]!;
   const others = shuffle(LETTERS.filter((l) => l !== first), rand).slice(0, 3);
   return { prompt: w.emoji, answer: first, options: shuffle([first, ...others], rand) };
-}
-
-// ---------------------------------------------------------------- Pexeso
-
-export type MemorySet = 'math' | 'letters' | 'words';
-
-export interface Card {
-  id: number;
-  /** Dvojica, do ktorej karta patrí (dve karty s rovnakým `pair` sa k sebe hodia). */
-  pair: number;
-  face: string;
-}
-
-const clampPairs = (n: number) => Math.max(2, Math.min(10, Math.round(n) || 2));
-const MEMORY_LETTERS = 'ABCDEFHKLMNOPRSTUVZ'.split('');
-
-export function memoryDeck(set: MemorySet, pairs: number, rand: Rand = Math.random): Card[] {
-  const n = clampPairs(pairs);
-  const couples: [string, string][] = [];
-  if (set === 'letters') {
-    for (const l of shuffle(MEMORY_LETTERS, rand).slice(0, n)) couples.push([l, l.toLowerCase()]);
-  } else if (set === 'words') {
-    for (const w of shuffle(WORDS, rand).slice(0, n)) couples.push([w.emoji, w.word]);
-  } else {
-    // Príklad ↔ výsledok; výsledky sú rôzne, aby bola dvojica vždy jednoznačná.
-    const used = new Set<number>();
-    for (let guard = 0; couples.length < n && guard < 1000; guard++) {
-      const add = rand() < 0.5;
-      const a = int(rand, 1, 12);
-      const b = int(rand, 1, 12);
-      const value = add ? a + b : a - b;
-      if (value <= 0 || used.has(value)) continue;
-      used.add(value);
-      couples.push([`${a} ${add ? '+' : '−'} ${b}`, String(value)]);
-    }
-  }
-  const cards: Card[] = couples.flatMap(([x, y], pair) => [
-    { id: pair * 2, pair, face: x },
-    { id: pair * 2 + 1, pair, face: y },
-  ]);
-  return shuffle(cards, rand);
 }

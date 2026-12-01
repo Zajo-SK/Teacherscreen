@@ -31,25 +31,25 @@ export function ScreenSwitcher({ screenId }: { screenId: string }) {
     if (s) navigate({ name: 'edit', id: s.id });
   };
   return (
-    <div ref={root} className="pointer-events-auto absolute bottom-3 left-3 z-30" data-tour="screens">
+    <div ref={root} className="relative flex-none" data-tour="screens">
       {open && (
-        <div className="absolute bottom-full left-0 mb-2 w-[min(92vw,640px)] overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl" data-testid="screens-panel">
+        <div className="glass-strong absolute bottom-full left-1/2 mb-3 w-[min(92vw,640px)] -translate-x-1/2 overflow-hidden rounded-3xl" data-testid="screens-panel">
           <Filmstrip screenId={screenId} />
         </div>
       )}
-      <div className="flex items-center gap-1 rounded-2xl bg-[#0b0f24]/85 px-2 py-1.5 text-white shadow-lg backdrop-blur">
-        <button type="button" className="btn btn-icon min-h-9 border-0 bg-transparent text-white" aria-label={t('bar.prevScreen')} disabled={idx <= 0} onClick={() => go(idx - 1)}>
+      <div className="flex items-center gap-0.5">
+        <button type="button" className="glass-btn" aria-label={t('bar.prevScreen')} disabled={idx <= 0} onClick={() => go(idx - 1)}>
           <ChevronLeft size={18} aria-hidden />
         </button>
-        <button type="button" className="min-h-9 rounded-lg border-2 border-white px-2 text-sm font-extrabold" aria-expanded={open} aria-label={t('editor.screens')} data-tip={t('editor.screens')} data-testid="screens-toggle" onClick={() => setOpen(!open)}>
+        <button type="button" className="glass-btn border-2 border-white/70 font-extrabold" aria-expanded={open} aria-label={t('editor.screens')} data-tip={t('editor.screens')} data-testid="screens-toggle" onClick={() => setOpen(!open)}>
           {idx + 1}/{list.length}
         </button>
-        <button type="button" className="btn btn-icon min-h-9 border-0 bg-transparent text-white" aria-label={t('bar.nextScreen')} disabled={idx < 0 || idx >= list.length - 1} onClick={() => go(idx + 1)}>
+        <button type="button" className="glass-btn" aria-label={t('bar.nextScreen')} disabled={idx < 0 || idx >= list.length - 1} onClick={() => go(idx + 1)}>
           <ChevronRight size={18} aria-hidden />
         </button>
         <button
           type="button"
-          className="btn btn-icon min-h-9 border-0 bg-transparent text-white"
+          className="glass-btn"
           aria-label={t('editor.addScreen')}
           data-tip={t('editor.addScreen')}
           data-testid="screen-add"

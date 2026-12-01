@@ -56,7 +56,7 @@ src/
   store/useApp.ts          stav aplikácie, história (späť/znova), schránka, akcie
   storage/                 IndexedDB adaptér, záložné úložisko v pamäti, automatické ukladanie
   components/Stage.tsx     pracovná plocha (škálovanie, presun, zmena veľkosti, výber)
-  editor/                  spodná lišta widgetov (WidgetBar), prepínač plôch, panel vlastností, nástroje usporiadania (ArrangeTools), filmstrip, skratky
+  editor/                  dolný sklenený dock (WidgetBar: widgety a hry, pozadie, prepínač obrazoviek, späť/znova), plávajúci panel vlastností (Inspector), nástroje usporiadania (ArrangeTools), filmstrip, skratky
   pages/                   Home, Editor, Present
   backend/                 voliteľný Supabase klient, účty, zdieľanie, administrácia
   i18n/                    slovenčina + mechanizmus na doplnenie ďalších jazykov
@@ -83,12 +83,13 @@ tests/unit, tests/e2e      automatizované testy
 * **Neprítomní žiaci:** vo widgetoch Náhodný výber a Rozdeľovač skupín je tlačidlo **👥 Prítomní n/m** (a rovnaká sekcia v nastaveniach) s posuvníkmi pre každého žiaka. Vypnutý žiak sa preskočí pri losovaní a delení; zoznam triedy sa nemení a stav platí len pre daný widget (tlačidlo „Všetci prítomní“ ho vymaže).
 * **Náhodné číslo:** nový widget – rozsah, počet čísel naraz, voliteľne bez opakovania.
 * **Popisky ikon:** pri nabehnutí myšou, pri fokuse klávesnicou aj pri dlhom stlačení prstom sa zobrazí, čo ikona robí.
+* **Hry pre 1. stupeň** (kategória Hry v doku): **Počítanie** (sčítanie, odčítanie, doplň do 10/20, násobilka, porovnávanie; výber z 4 možností, bod len za správnu odpoveď na prvý pokus), **Slovenčina** (prvé písmeno podľa obrázka, počet slabík, i/í a y/ý – slová sú po slovensky) a **Pexeso** (príklad↔výsledok, veľké↔malé písmená, obrázok↔slovo). Typ úloh a rozsah čísel sa nastavuje v paneli vlastností widgetu. Logika hier je v `src/lib/games.ts` (čistá a testovaná), spoločný vzhľad kvízu v `src/widgets/games/QuizBoard.tsx`. Slovenské slová a delenie na slabiky sú vybrané tak, aby boli jednoznačné; pred nasadením v škole odporúčame skontrolovať obsah učiteľom slovenčiny.
 * **Úvodná prehliadka:** raz pre každého používateľa na domovskej stránke a v editore; znova ju spustíte v Nastaveniach.
 
 ## Klávesové skratky (editor)
 
-`Ctrl+Z` späť · `Ctrl+Y`/`Ctrl+Shift+Z` znova · `Ctrl+C/X/V` kopírovať/vystrihnúť/vložiť · `Ctrl+D` duplikovať · `Ctrl+A` vybrať všetko · `Ctrl+L` uzamknúť · `Delete` odstrániť (s tlačidlom „Vrátiť“) · šípky posun (Shift = 10) · `[` `]` vrstvy · `P`/`F5` prezentácia · `F` celá obrazovka.
-Prezentácia: `←` `→` `PgUp` `PgDn` `Home` `End` prepínanie obrazoviek · `F` celá obrazovka · `Esc` späť do editora.
+`Ctrl+Z` späť · `Ctrl+Y`/`Ctrl+Shift+Z` znova · `Ctrl+C/X/V` kopírovať/vystrihnúť/vložiť · `Ctrl+D` duplikovať · `Ctrl+A` vybrať všetko · `Ctrl+L` uzamknúť · `Delete` odstrániť (s tlačidlom „Vrátiť“) · šípky posun (Shift = 10) · `[` `]` vrstvy · `P`/`F5`/`F` celá obrazovka.
+**Jeden živý režim:** samostatný režim prezentovania neexistuje, tabuľa je vždy živá (widgety sa ovládajú aj presúvajú na mieste). Na celej obrazovke (`F`) sa ovládanie po 3,5 s nečinnosti skryje a vráti sa pohybom myši alebo dotykom. Starý odkaz `#/present/<id>` otvorí rovnakú tabuľu. Pri presúvaní widget zaskakuje k okrajom a stredom ostatných widgetov (pomocné čiary); `Alt` zaskakovanie vypne.
 
 ## Účty, synchronizácia a triedy
 
@@ -134,13 +135,12 @@ Offline: po prvom načítaní sa aplikácia aj dáta dajú používať bez inter
 
 ## Stav funkcií
 
-Implementované a otestované: všetkých 15 widgetov (text, hodiny, časovač, stopky, semafor, náhodný výber, skupiny, bodovacia tabuľa, kocky, obrázok, QR kód, pracovné pokyny, anketa, kreslenie, vizuálny časovač); presun/zmena veľkosti/viacnásobný výber/zarovnanie/vrstvy/zámok/kopírovanie/duplikovanie/obnova odstráneného; späť/znova; automatické ukladanie; viac obrazoviek, zostavy, poradie, kopírovanie widgetov medzi obrazovkami; 10 šablón; export/import JSON a záloha všetkých dát; prezentačný režim; svetlý/tmavý režim; PWA + offline; voliteľný backend (účty, osobné obrazovky, školské šablóny, zdieľanie s učiteľom, zrušiteľné odkazy, administrácia).
+Implementované a otestované: všetkých 30 widgetov vrátane hier Počítanie, Slovenčina a Pexeso (text, hodiny, časovač, stopky, semafor, náhodný výber, skupiny, bodovacia tabuľa, kocky, obrázok, QR kód, pracovné pokyny, anketa, kreslenie, vizuálny časovač); presun/zmena veľkosti/viacnásobný výber/zarovnanie/vrstvy/zámok/kopírovanie/duplikovanie/obnova odstráneného; späť/znova; automatické ukladanie; viac obrazoviek, zostavy, poradie, kopírovanie widgetov medzi obrazovkami; 10 šablón; export/import JSON a záloha všetkých dát; živá tabuľa bez samostatného prezentovania; sklenený vzhľad; svetlý/tmavý režim; PWA + offline; voliteľný backend (účty, osobné obrazovky, školské šablóny, zdieľanie s učiteľom, zrušiteľné odkazy, administrácia).
 
 Obmedzenia a nedokončené:
 * **Hlasovanie z osobných zariadení žiakov nie je implementované.** Widget Anketa je lokálny (hlasy zapisuje učiteľ) a je tak aj označený; samostatný serverový modul by bol ďalšou etapou.
 * Backend je overený na úrovni databázy (RLS testy v PGlite) a synchronizácia proti lokálnej náhrade Supabase, **nie však proti živej inštancii Supabase** – po prvom nastavení si prejdite registráciu a synchronizáciu na dvoch zariadeniach. Zdieľanie s učiteľom a odkazy majú iba databázové testy.
 * **Fotky z Wikimedia Commons** nemohli byť v tomto prostredí overené proti živému serveru (bez prístupu na internet); testy používajú simulované odpovede. Ak by sa dopyt nepodaril, panel ukáže chybu a ostatné pozadia fungujú ďalej.
-* Rozhranie je len v slovenčine (mechanizmus pre ďalšie jazyky je pripravený v `src/i18n`).
 * Synchronizujú sa plochy a (voliteľne) triedy; zostavy (poradie plôch) sa medzi zariadeniami nesynchronizujú. Pri súčasnej úprave v dvoch oknách toho istého prehliadača platí „posledný zapísal vyhráva“.
 * E2E testy bežia v Chromiu (vrátane emulácie iPadu a 4K); Firefox/Safari neboli v tomto prostredí k dispozícii.
 * Škálovanie písma widgetov je v jednotkách virtuálnej plochy; na malých telefónoch je aplikácia použiteľná, ale určená je pre tablety, notebooky a veľké obrazovky.

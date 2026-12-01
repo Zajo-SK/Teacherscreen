@@ -80,6 +80,7 @@ export const app = {
   'bar.prevScreen': 'Predošlá obrazovka',
   'bar.nextScreen': 'Ďalšia obrazovka',
   'editor.headerShow': 'Menu',
+  'editor.moreMenu': 'Ďalšie možnosti',
   'editor.headerHide': 'Skryť horné menu',
   'editor.zoom': 'Veľkosť obsahu',
   'editor.zoomTip': 'Menšie % = plocha má viac miesta a všetky widgety sú menšie. Platí aj pri prezentovaní.',

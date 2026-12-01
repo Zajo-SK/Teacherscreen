@@ -11,7 +11,14 @@ export async function openApp(page: Page) {
 export async function newScreen(page: Page, openInspector = true) {
   await page.getByTestId('new-screen').click();
   await expect(page.getByTestId('stage')).toBeVisible();
-  if (openInspector) await page.getByTestId('inspector-toggle').click();
+  if (openInspector) await openInspectorPanel(page);
+}
+
+/** Panel vlastností sa otvára z menu „⋯“ (alebo kolieskom na vybranom widgete). */
+export async function openInspectorPanel(page: Page) {
+  if (await page.getByTestId('inspector').isVisible()) return;
+  await page.getByTestId('more-menu').click();
+  await page.getByTestId('inspector-toggle').click();
 }
 
 /** Otvorí zbaliteľnú sekciu (ak je zbalená). */

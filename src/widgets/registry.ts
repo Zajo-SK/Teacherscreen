@@ -28,6 +28,9 @@ import { videoWidget } from './defs/video';
 import { embedWidget } from './defs/embed';
 import { pdfWidget } from './defs/pdf';
 import { mindmapWidget } from './defs/mindmap';
+import { mathquizWidget } from './defs/mathquiz';
+import { slovakWidget } from './defs/slovak';
+import { memoryWidget } from './defs/memory';
 
 /**
  * Register widgetov. Nový widget = nový súbor v `defs/` + jeden riadok tu (+ preklady v i18n).
@@ -61,12 +64,15 @@ const ALL: WidgetDefinition[] = [
   embedWidget,
   pdfWidget,
   mindmapWidget,
+  mathquizWidget,
+  slovakWidget,
+  memoryWidget,
 ];
 
 const BY_TYPE = new Map<string, WidgetDefinition>(ALL.map((d) => [d.type, d]));
 
 export const widgetDefinitions: readonly WidgetDefinition[] = ALL;
-export const widgetCategories: readonly WidgetCategory[] = ['content', 'time', 'class', 'tools'];
+export const widgetCategories: readonly WidgetCategory[] = ['content', 'time', 'class', 'tools', 'games'];
 
 export function isWidgetType(v: unknown): v is WidgetType {
   return typeof v === 'string' && BY_TYPE.has(v);

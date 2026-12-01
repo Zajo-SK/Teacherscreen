@@ -1,8 +1,10 @@
 import type { Dictionary } from '../index';
 
 import { huW2 } from './hu.w2';
+import { huW3 } from './hu.w3';
 export const hu: Dictionary = {
   ...huW2,
+  ...huW3,
   'app.name': 'TeacherScreen',
   'app.tagline': 'Interaktív tábla widgetekkel az osztályod számára',
   'common.cancel': 'Mégse',
@@ -84,6 +86,7 @@ export const hu: Dictionary = {
   'bar.prevScreen': "Előző képernyő",
   'bar.nextScreen': "Következő képernyő",
   'editor.headerShow': "Menü",
+  'editor.moreMenu': "További lehetőségek",
   'editor.headerHide': "Felső menü elrejtése",
   'editor.zoom': "Tartalom mérete",
   'editor.zoomTip': "Kisebb % = több hely a felületen, minden widget kisebb lesz. Bemutatáskor is érvényes.",

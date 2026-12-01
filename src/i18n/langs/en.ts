@@ -1,8 +1,10 @@
 import type { Dictionary } from '../index';
 
 import { enW2 } from './en.w2';
+import { enW3 } from './en.w3';
 export const en: Dictionary = {
   ...enW2,
+  ...enW3,
   'app.name': 'TeacherScreen',
   'app.tagline': 'An interactive whiteboard with widgets for your class',
   'common.cancel': 'Cancel',
@@ -84,6 +86,7 @@ export const en: Dictionary = {
   'bar.prevScreen': "Previous screen",
   'bar.nextScreen': "Next screen",
   'editor.headerShow': "Menu",
+  'editor.moreMenu': "More options",
   'editor.headerHide': "Hide top menu",
   'editor.zoom': "Content size",
   'editor.zoomTip': "Smaller % = more room on the board and all widgets get smaller. Also applies when presenting.",

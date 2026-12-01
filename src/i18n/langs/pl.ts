@@ -1,8 +1,10 @@
 import type { Dictionary } from '../index';
 
 import { plW2 } from './pl.w2';
+import { plW3 } from './pl.w3';
 export const pl: Dictionary = {
   ...plW2,
+  ...plW3,
   'app.name': 'TeacherScreen',
   'app.tagline': 'Interaktywna tablica z widżetami dla Twojej klasy',
   'common.cancel': 'Anuluj',
@@ -84,6 +86,7 @@ export const pl: Dictionary = {
   'bar.prevScreen': "Poprzedni ekran",
   'bar.nextScreen': "Następny ekran",
   'editor.headerShow': "Menu",
+  'editor.moreMenu': "Więcej opcji",
   'editor.headerHide': "Ukryj górne menu",
   'editor.zoom': "Rozmiar treści",
   'editor.zoomTip': "Mniejszy % = więcej miejsca na tablicy, wszystkie widżety są mniejsze. Dotyczy też prezentacji.",

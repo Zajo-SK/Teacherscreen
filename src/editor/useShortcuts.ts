@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 import { useApp } from '@/store/useApp';
-import { navigate } from '@/lib/router';
 import { toggleFullscreen } from '@/lib/fullscreen';
 
 function typing(target: EventTarget | null): boolean {
@@ -37,7 +36,7 @@ export function useEditorShortcuts(screenId: string) {
       if (e.key === 'Escape') return a.select([]);
       if (key === ']' && sel.length) return act(() => a.reorderWidgets(screenId, sel, e.shiftKey ? 'front' : 'forward'));
       if (key === '[' && sel.length) return act(() => a.reorderWidgets(screenId, sel, e.shiftKey ? 'back' : 'backward'));
-      if (key === 'f5' || (key === 'p' && !mod)) return act(() => navigate({ name: 'present', id: screenId }));
+      if (key === 'f5' || (key === 'p' && !mod)) return act(() => void toggleFullscreen());
       if (key === 'f' && !mod) return act(() => void toggleFullscreen());
       const step = e.shiftKey ? 10 : 1;
       const arrows: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };

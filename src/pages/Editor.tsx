@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Check, ChevronDown, ChevronUp, CircleAlert, Cloud, Home, Loader2, Maximize, Minimize, PanelRight, Play, Redo2, Settings, Share, Undo2, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Check, CircleAlert, Cloud, Home, Loader2, Maximize, MoreHorizontal, Minimize, PanelRight, Settings, Share, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { Stage, backgroundStyle } from '@/components/Stage';
 import { SettingsDialog } from '@/components/SettingsDialog';
 import { t } from '@/i18n';
@@ -9,7 +9,6 @@ import { useApp } from '@/store/useApp';
 import { ZOOM_LEVELS } from '@/types';
 import { ScreenRuntime } from '@/widgets/ScreenRuntime';
 import { WidgetBar } from '@/editor/WidgetBar';
-import { ScreenSwitcher } from '@/editor/ScreenSwitcher';
 import { Inspector } from '@/editor/Inspector';
 import { ExportDialog } from '@/editor/ExportDialog';
 import { useEditorShortcuts } from '@/editor/useShortcuts';
@@ -19,26 +18,24 @@ import { Tour, type TourStep } from '@/components/Tour';
 const EDITOR_TOUR: TourStep[] = [
   { target: ['[data-tour=palette]'], title: 'tour.editor.palette.title', text: 'tour.editor.palette.text' },
   { target: ['[data-tour=stage]'], title: 'tour.editor.stage.title', text: 'tour.editor.stage.text' },
-  { target: ['[data-tour=inspector-toggle]'], title: 'tour.editor.settings.title', text: 'tour.editor.settings.text' },
   { target: ['[data-tour=undo]'], title: 'tour.editor.undo.title', text: 'tour.editor.undo.text' },
   { target: ['[data-tour=screens]'], title: 'tour.editor.screens.title', text: 'tour.editor.screens.text' },
-  { target: ['[data-tour=present]'], title: 'tour.editor.present.title', text: 'tour.editor.present.text' },
 ];
 
-/** Veľkosť obsahu plochy: „−“ zmenší všetko (plocha má viac miesta), „+“ zväčší. Platí aj pri prezentovaní. */
+/** Veľkosť obsahu plochy: „−“ zmenší všetko (plocha má viac miesta), „+“ zväčší. */
 function ZoomControl({ screenId, zoom }: { screenId: string; zoom: number }) {
   const setZoom = useApp((s) => s.setZoom);
   const i = Math.max(0, ZOOM_LEVELS.indexOf(zoom as (typeof ZOOM_LEVELS)[number]));
   const pct = Math.round(ZOOM_LEVELS[i]! * 100);
   return (
     <div className="flex items-center" role="group" aria-label={t('editor.zoom')} data-tip={t('editor.zoomTip')}>
-      <button type="button" className="btn btn-icon" data-testid="zoom-out" aria-label={t('editor.zoomOut')} title={t('editor.zoomOut')} disabled={i >= ZOOM_LEVELS.length - 1} onClick={() => setZoom(screenId, ZOOM_LEVELS[i + 1]!)}>
+      <button type="button" className="glass-btn" data-testid="zoom-out" aria-label={t('editor.zoomOut')} title={t('editor.zoomOut')} disabled={i >= ZOOM_LEVELS.length - 1} onClick={() => setZoom(screenId, ZOOM_LEVELS[i + 1]!)}>
         <ZoomOut size={20} aria-hidden />
       </button>
       <span className="w-12 text-center text-sm font-semibold tabular-nums" data-testid="zoom-value">
         {pct} %
       </span>
-      <button type="button" className="btn btn-icon" data-testid="zoom-in" aria-label={t('editor.zoomIn')} title={t('editor.zoomIn')} disabled={i === 0} onClick={() => setZoom(screenId, ZOOM_LEVELS[i - 1]!)}>
+      <button type="button" className="glass-btn" data-testid="zoom-in" aria-label={t('editor.zoomIn')} title={t('editor.zoomIn')} disabled={i === 0} onClick={() => setZoom(screenId, ZOOM_LEVELS[i - 1]!)}>
         <ZoomIn size={20} aria-hidden />
       </button>
     </div>
@@ -49,12 +46,12 @@ function SaveIndicator() {
   const status = useApp((s) => s.saveStatus);
   const storageKind = useApp((s) => s.storageKind);
   const map = {
-    saved: { icon: <Check size={16} aria-hidden />, text: t('save.saved'), cls: 'text-success' },
-    saving: { icon: <Loader2 size={16} className="animate-spin" aria-hidden />, text: t('save.saving'), cls: 'text-muted' },
-    unsaved: { icon: <Cloud size={16} aria-hidden />, text: t('save.unsaved'), cls: 'text-muted' },
-    error: { icon: <CircleAlert size={16} aria-hidden />, text: t('save.error'), cls: 'text-danger' },
+    saved: { icon: <Check size={16} aria-hidden />, text: t('save.saved'), cls: '' },
+    saving: { icon: <Loader2 size={16} className="animate-spin" aria-hidden />, text: t('save.saving'), cls: 'opacity-80' },
+    unsaved: { icon: <Cloud size={16} aria-hidden />, text: t('save.unsaved'), cls: 'opacity-80' },
+    error: { icon: <CircleAlert size={16} aria-hidden />, text: t('save.error'), cls: 'text-red-200' },
   } as const;
-  const m = storageKind === 'memory' ? { icon: <CircleAlert size={16} aria-hidden />, text: t('save.unavailable'), cls: 'text-danger' } : map[status];
+  const m = storageKind === 'memory' ? { icon: <CircleAlert size={16} aria-hidden />, text: t('save.unavailable'), cls: 'text-red-200' } : map[status];
   return (
     <span role="status" aria-live="polite" data-testid="save-status" data-status={status} className={`flex items-center gap-1 text-sm font-medium ${m.cls}`} title={m.text}>
       {m.icon}
@@ -63,11 +60,48 @@ function SaveIndicator() {
   );
 }
 
+/** Nižšie menu „⋯“: zriedkavejšie akcie, aby horná lišta ostala prehľadná. */
+function MoreMenu({ onExport, onSettings }: { onExport: () => void; onSettings: () => void }) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const rightOpen = useApp((s) => s.inspectorOpen);
+  const setRightOpen = useApp((s) => s.setInspectorOpen);
+  useEffect(() => {
+    if (!open) return;
+    const down = (e: PointerEvent) => root.current && !root.current.contains(e.target as Node) && setOpen(false);
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('pointerdown', down);
+    document.addEventListener('keydown', key);
+    return () => {
+      document.removeEventListener('pointerdown', down);
+      document.removeEventListener('keydown', key);
+    };
+  }, [open]);
+  const item = 'flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-semibold hover:bg-black/10';
+  return (
+    <div ref={root} className="relative">
+      <button type="button" className="glass-btn" data-testid="more-menu" aria-label={t('editor.moreMenu')} title={t('editor.moreMenu')} aria-expanded={open} onClick={() => setOpen(!open)}>
+        <MoreHorizontal size={20} aria-hidden />
+      </button>
+      {open && (
+        <div role="menu" className="glass-strong absolute right-0 top-full z-50 mt-2 w-60 rounded-2xl p-1.5" data-testid="more-menu-panel">
+          <button type="button" role="menuitem" className={item} data-testid="export-btn" onClick={() => { setOpen(false); onExport(); }}>
+            <Share size={18} aria-hidden /> {t('common.export')}
+          </button>
+          <button type="button" role="menuitem" className={item} data-testid="inspector-toggle" data-tour="inspector-toggle" aria-pressed={rightOpen} onClick={() => { setOpen(false); setRightOpen(!rightOpen); }}>
+            <PanelRight size={18} aria-hidden /> {t('editor.inspector')}
+          </button>
+          <button type="button" role="menuitem" className={item} data-testid="settings-btn" onClick={() => { setOpen(false); onSettings(); }}>
+            <Settings size={18} aria-hidden /> {t('settings.title')}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function Editor({ id }: { id: string }) {
   const screen = useApp((s) => s.screens[id]);
-  const history = useApp((s) => s.history[id]);
-  const undo = useApp((s) => s.undo);
-  const redo = useApp((s) => s.redo);
   const updateMeta = useApp((s) => s.updateScreenMeta);
   const markOpened = useApp((s) => s.markOpened);
   const select = useApp((s) => s.select);
@@ -76,21 +110,9 @@ export function Editor({ id }: { id: string }) {
   const setRightOpen = useApp((s) => s.setInspectorOpen);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
-  const [headerHidden, setHeaderHidden] = useState(() => {
-    try {
-      return localStorage.getItem('ts.header.hidden') === '1';
-    } catch {
-      return false;
-    }
-  });
-  const toggleHeader = (hidden: boolean) => {
-    setHeaderHidden(hidden);
-    try {
-      localStorage.setItem('ts.header.hidden', hidden ? '1' : '0');
-    } catch {
-      /* ignore */
-    }
-  };
+  // Na celej obrazovke sa ovládanie po chvíli nečinnosti skryje a vráti sa pohybom myši alebo dotykom.
+  const [idle, setIdle] = useState(false);
+  const idleTimer = useRef<number>(0);
   const exists = !!screen;
 
   useEditorShortcuts(id);
@@ -100,6 +122,28 @@ export function Editor({ id }: { id: string }) {
     select([]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, exists]);
+
+  useEffect(() => {
+    if (!fs) {
+      setIdle(false);
+      return;
+    }
+    const poke = () => {
+      setIdle(false);
+      window.clearTimeout(idleTimer.current);
+      idleTimer.current = window.setTimeout(() => setIdle(true), 3500);
+    };
+    poke();
+    window.addEventListener('pointermove', poke);
+    window.addEventListener('pointerdown', poke);
+    window.addEventListener('keydown', poke);
+    return () => {
+      window.clearTimeout(idleTimer.current);
+      window.removeEventListener('pointermove', poke);
+      window.removeEventListener('pointerdown', poke);
+      window.removeEventListener('keydown', poke);
+    };
+  }, [fs]);
 
   if (!screen) {
     return (
@@ -114,6 +158,9 @@ export function Editor({ id }: { id: string }) {
     );
   }
 
+  const chromeHidden = fs && idle;
+  const fade = `transition-opacity duration-300 ${chromeHidden ? 'pointer-events-none opacity-0' : 'opacity-100'}`;
+
   return (
     <div className="relative h-dvh overflow-hidden bg-bg" data-testid="editor-root">
       <div className="absolute inset-0 flex">
@@ -121,17 +168,14 @@ export function Editor({ id }: { id: string }) {
           <div className="absolute inset-0">
             <Stage screenId={id} mode="edit" bleed />
           </div>
-          {headerHidden && (
-            <button type="button" className="btn absolute left-2 top-2 z-40 gap-2 rounded-full bg-black/70 px-4 text-white shadow-lg backdrop-blur" data-testid="header-show" onClick={() => toggleHeader(false)}>
-              <ChevronDown size={18} aria-hidden /> {t('editor.headerShow')}
-            </button>
-          )}
-          <header hidden={headerHidden} className="absolute inset-x-2 top-2 z-40 flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-surface/90 px-2 py-2 shadow-lg backdrop-blur data-[hidden]:hidden">
-            <button type="button" className="btn btn-icon" aria-label={t('editor.home')} title={t('editor.home')} onClick={() => navigate({ name: 'home' })}>
+
+          {/* Vľavo hore: domov, názov obrazovky a stav ukladania. */}
+          <header className={`glass absolute left-3 top-3 z-40 flex max-w-[calc(100%-1.5rem)] items-center gap-1 rounded-3xl px-2 py-1.5 ${fade}`} data-testid="header-left">
+            <button type="button" className="glass-btn" aria-label={t('editor.home')} title={t('editor.home')} onClick={() => navigate({ name: 'home' })}>
               <Home size={20} aria-hidden />
             </button>
             <input
-              className="input min-w-0 max-w-sm flex-1 font-semibold"
+              className="min-h-10 w-40 min-w-0 rounded-2xl border-0 bg-white/0 px-3 text-base font-semibold text-inherit outline-none placeholder:text-white/70 hover:bg-white/20 focus:bg-white/25 sm:w-56"
               aria-label={t('editor.screenName')}
               data-testid="screen-name"
               value={screen.name}
@@ -139,45 +183,30 @@ export function Editor({ id }: { id: string }) {
               onChange={(e) => updateMeta(id, { name: e.target.value })}
             />
             <SaveIndicator />
-            <button type="button" className="btn btn-icon" data-testid="header-hide" aria-label={t('editor.headerHide')} data-tip={t('editor.headerHide')} onClick={() => toggleHeader(true)}>
-              <ChevronUp size={20} aria-hidden />
-            </button>
-            <div className="ml-auto flex flex-wrap items-center gap-1">
-              <ZoomControl screenId={id} zoom={screen.zoom ?? 1} />
-              <button type="button" className="btn btn-icon" aria-label={t('common.undo')} title={`${t('common.undo')} (Ctrl+Z)`} data-tour="undo" data-testid="undo" disabled={!history?.past.length} onClick={() => undo(id)}>
-                <Undo2 size={20} aria-hidden />
+          </header>
+
+          {/* Vpravo hore: veľkosť obsahu, cloud, celá obrazovka a menu „⋯“. */}
+          <div className={`glass absolute right-3 top-3 z-40 flex items-center gap-0.5 rounded-3xl px-2 py-1.5 ${fade}`} data-testid="header-right">
+            <ZoomControl screenId={id} zoom={screen.zoom ?? 1} />
+            <CloudScreenButton screenId={id} />
+            {fullscreenSupported() && (
+              <button type="button" className="glass-btn" data-testid="fullscreen-btn" aria-label={fs ? t('editor.exitFullscreen') : t('editor.fullscreen')} title={`${fs ? t('editor.exitFullscreen') : t('editor.fullscreen')} (F)`} onClick={() => void toggleFullscreen()}>
+                {fs ? <Minimize size={20} aria-hidden /> : <Maximize size={20} aria-hidden />}
               </button>
-              <button type="button" className="btn btn-icon" aria-label={t('common.redo')} title={`${t('common.redo')} (Ctrl+Y)`} data-testid="redo" disabled={!history?.future.length} onClick={() => redo(id)}>
-                <Redo2 size={20} aria-hidden />
-              </button>
-              <button type="button" className="btn" data-testid="export-btn" onClick={() => setExportOpen(true)}>
-                <Share size={18} aria-hidden /> <span className="hidden xl:inline">{t('common.export')}</span>
-              </button>
-              <CloudScreenButton screenId={id} />
-              {fullscreenSupported() && (
-                <button type="button" className="btn btn-icon" aria-label={fs ? t('editor.exitFullscreen') : t('editor.fullscreen')} title={`${fs ? t('editor.exitFullscreen') : t('editor.fullscreen')} (F)`} onClick={() => void toggleFullscreen()}>
-                  {fs ? <Minimize size={20} aria-hidden /> : <Maximize size={20} aria-hidden />}
-                </button>
-              )}
-              <button type="button" className="btn btn-icon" aria-label={t('settings.title')} title={t('settings.title')} onClick={() => setSettingsOpen(true)}>
-                <Settings size={20} aria-hidden />
-              </button>
-              <button type="button" className="btn btn-icon" data-tour="inspector-toggle" data-testid="inspector-toggle" aria-label={t('editor.inspector')} data-tip={t('editor.inspectorTip')} aria-pressed={rightOpen} onClick={() => setRightOpen(!rightOpen)}>
-                <PanelRight size={20} aria-hidden />
-              </button>
-              <button type="button" className="btn btn-primary" data-tour="present" data-testid="present-btn" onClick={() => navigate({ name: 'present', id })}>
-                <Play size={18} aria-hidden /> {t('editor.present')}
-              </button>
-            </div>
-              </header>
-          <ScreenSwitcher screenId={id} />
-          <div className="pointer-events-none absolute inset-x-0 bottom-3 z-20 flex justify-center px-[216px]">
+            )}
+            <MoreMenu onExport={() => setExportOpen(true)} onSettings={() => setSettingsOpen(true)} />
+          </div>
+
+          {/* Dole: jeden sklenený dock (widgety, pozadie, obrazovky, späť/znova). */}
+          <div className={`pointer-events-none absolute inset-x-0 bottom-3 z-30 flex justify-center px-3 ${fade}`}>
             <WidgetBar screenId={id} />
           </div>
         </main>
+
+        {/* Panel vlastností: na veľkej obrazovke vedľa tabule (tabuľu zmenší), na užšej ju prekrýva. */}
         {rightOpen && (
-          <aside className="absolute inset-y-0 right-0 z-30 w-80 overflow-auto max-xl:pt-[76px] border-l border-line bg-surface shadow-xl xl:static xl:shadow-none" data-testid="inspector">
-            <div className="sticky top-0 z-10 flex justify-end bg-surface/95 px-2 pt-2 backdrop-blur">
+          <aside className="glass-strong z-30 w-80 max-w-[calc(100%-1.5rem)] flex-none overflow-auto rounded-3xl max-xl:absolute max-xl:bottom-24 max-xl:right-3 max-xl:top-20 xl:m-3 xl:ml-0" data-testid="inspector">
+            <div className="sticky top-0 z-10 flex justify-end px-2 pt-2">
               <button type="button" className="btn btn-icon btn-ghost" data-testid="inspector-close" aria-label={t('editor.inspectorClose')} data-tip={t('editor.inspectorClose')} onClick={() => setRightOpen(false)}>
                 <X size={20} aria-hidden />
               </button>

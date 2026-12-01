@@ -61,7 +61,10 @@ export type WidgetType =
   | 'video'
   | 'embed'
   | 'pdf'
-  | 'mindmap';
+  | 'mindmap'
+  | 'mathquiz'
+  | 'slovak'
+  | 'memory';
 
 export interface WidgetColors {
   /** CSS farba pozadia widgetu; undefined = predvolená podľa témy. */

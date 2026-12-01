@@ -1,9 +1,10 @@
 import { Component, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ErrorInfo, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
-import { GripHorizontal, Lock, LockOpen, Settings2 } from 'lucide-react';
+import { Copy, GripHorizontal, Lock, LockOpen, Settings2, Trash2 } from 'lucide-react';
 import { canvasOf, type AspectId, type Background, type WidgetInstance } from '@/types';
 import { useApp } from '@/store/useApp';
 import { t } from '@/i18n';
 import { clamp, fitRect, rectsIntersect, snap, type Rect } from '@/lib/geometry';
+import { snapToGuides, type Guides } from '@/lib/guides';
 import { contrastText } from '@/lib/color';
 import { bgPresetUrl } from '@/lib/backgrounds';
 import { sortByZ } from '@/lib/screenOps';
@@ -92,9 +93,12 @@ const WidgetView = memo(function WidgetView({ widget, rect, mode, selected, scal
     zIndex: widget.z + 1,
     background: bg ?? (frameless ? 'transparent' : 'var(--widget-bg)'),
     color: fg ?? 'var(--widget-fg)',
-    borderRadius: 24,
+    borderRadius: 28,
     overflow: 'hidden',
-    boxShadow: selected ? `0 0 0 ${px(4)}px var(--primary)${frameless ? '' : ', 0 8px 24px rgba(0,0,0,.18)'}` : frameless ? 'none' : '0 6px 20px rgba(0,0,0,.16)',
+    // Sklenený vzhľad: priesvitné pozadie s rozmazaním a jemným svetlým okrajom (pri vlastnej farbe widgetu ostáva plná farba).
+    ...(frameless ? {} : { border: `${px(2)}px solid ${bg ? 'transparent' : 'var(--glass-border)'}`, boxSizing: 'border-box' as const }),
+    ...(bg || frameless ? {} : { backdropFilter: 'blur(18px) saturate(1.5)', WebkitBackdropFilter: 'blur(18px) saturate(1.5)' }),
+    boxShadow: selected ? `0 0 0 ${px(4)}px var(--primary)${frameless ? '' : ', 0 10px 30px rgba(20,16,50,.22)'}` : frameless ? 'none' : '0 10px 30px rgba(20,16,50,.2)',
     touchAction: edit ? 'none' : 'manipulation',
     cursor: edit && !widget.locked ? 'move' : 'default',
     userSelect: 'none',
@@ -135,6 +139,7 @@ export function Stage({ screenId, mode, bleed = false }: { screenId: string; mod
   const [scale, setScale] = useState(0.5);
   const [override, setOverride] = useState<Record<string, Rect> | null>(null);
   const [marquee, setMarquee] = useState<Rect | null>(null);
+  const [guides, setGuides] = useState<Guides | null>(null);
   const gesture = useRef<Gesture | null>(null);
   const overrideRef = useRef<Record<string, Rect> | null>(null);
   const live = useRef({ screen, selection, scale, settings });
@@ -232,8 +237,18 @@ export function Stage({ screenId, mode, bleed = false }: { screenId: string; mod
       const free = e.altKey;
       let ddx = snap(p.x + dx, st.snapToGrid && !free) - p.x;
       let ddy = snap(p.y + dy, st.snapToGrid && !free) - p.y;
+      // Pomocné čiary: zaskočenie k hranám a stredom ostatných widgetov a plátna (Alt = voľný pohyb).
+      let found: Guides = { x: [], y: [] };
+      if (!free) {
+        const others = scr.widgets.filter((w) => !g.ids.includes(w.id));
+        const gs = snapToGuides({ x: p.x + dx, y: p.y + dy, w: p.w, h: p.h }, others, cv, 8 / sc);
+        if (gs.guides.x.length) ddx = dx + gs.dx;
+        if (gs.guides.y.length) ddy = dy + gs.dy;
+        found = gs.guides;
+      }
       ddx = clamp(ddx, minDx, Math.max(minDx, maxDx));
       ddy = clamp(ddy, minDy, Math.max(minDy, maxDy));
+      setGuides(found.x.length || found.y.length ? found : null);
       const next: Record<string, Rect> = {};
       for (const [id, r] of Object.entries(g.start)) next[id] = { ...r, x: r.x + ddx, y: r.y + ddy };
       overrideRef.current = next;
@@ -290,6 +305,7 @@ export function Stage({ screenId, mode, bleed = false }: { screenId: string; mod
     if (!g || g.pointerId !== e.pointerId) return;
     gesture.current = null;
     setMarquee(null);
+    setGuides(null);
     const cur = overrideRef.current;
     overrideRef.current = null;
     setOverride(null);
@@ -348,7 +364,10 @@ export function Stage({ screenId, mode, bleed = false }: { screenId: string; mod
                   const pos = (c: number, start: number, size: number) => (c === 0 ? start - hz + inner : c === 1 ? start + size - inner : start + size / 2 - hz / 2);
                   return (
                     <div key={h.id}>
-                      <div style={{ position: 'absolute', left: r.x + r.w * h.cx - hs / 2, top: r.y + r.h * h.cy - hs / 2, width: hs, height: hs, borderRadius: hs / 4, background: 'var(--surface)', border: `${3 / scale}px solid var(--primary)`, boxSizing: 'border-box' }} />
+                      {/* Viditeľný je len pravý dolný roh (väčší, sklenený); ostatné úchyty fungujú ako neviditeľné zásahové plochy. */}
+                      {h.id === 'se' && (
+                        <div style={{ position: 'absolute', left: r.x + r.w - hs * 1.1, top: r.y + r.h - hs * 1.1, width: hs * 1.5, height: hs * 1.5, borderRadius: '50%', background: 'rgba(255,255,255,.85)', border: `${3 / scale}px solid var(--primary)`, boxShadow: '0 4px 14px rgba(0,0,0,.25)', boxSizing: 'border-box' }} />
+                      )}
                       <div
                         data-handle={h.id}
                         aria-label={t('sel.resize')}
@@ -367,15 +386,15 @@ export function Stage({ screenId, mode, bleed = false }: { screenId: string; mod
               const r = override?.[single.id] ?? single;
               const btn = 40 / scale;
               const barH = btn + 8 / scale;
-              const barW = (single.locked ? 2 : 3) * btn + 14 / scale;
+              const barW = (single.locked ? 4 : 5) * btn + 18 / scale;
               const gap = 24 / scale;
               let top = r.y - gap - barH;
               if (top < 4 / scale) top = r.y + r.h + gap;
               if (top + barH > canvas.h - 4 / scale) top = r.y + 10 / scale;
               const left = clamp(r.x + r.w / 2 - barW / 2, 4 / scale, canvas.w - barW - 4 / scale);
-              const base = { width: btn, height: btn, display: 'grid', placeItems: 'center', borderRadius: '50%', border: 'none', background: 'transparent', color: 'var(--primary-fg)', padding: 0, cursor: 'pointer', pointerEvents: 'auto' as const, touchAction: 'none' as const };
+              const base = { width: btn, height: btn, display: 'grid', placeItems: 'center', borderRadius: '50%', border: 'none', background: 'transparent', color: '#fff', padding: 0, cursor: 'pointer', pointerEvents: 'auto' as const, touchAction: 'none' as const };
               return (
-                <div data-testid="widget-chrome" style={{ position: 'absolute', left, top, height: barH, width: barW, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 2 / scale, borderRadius: barH, background: 'var(--primary)', boxShadow: '0 6px 18px rgba(0,0,0,.28)', pointerEvents: 'auto', zIndex: 5 }}>
+                <div data-testid="widget-chrome" style={{ position: 'absolute', left, top, height: barH, width: barW, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 2 / scale, borderRadius: barH, background: 'rgba(24,20,48,.62)', border: `${1.5 / scale}px solid rgba(255,255,255,.35)`, backdropFilter: 'blur(14px) saturate(1.5)', WebkitBackdropFilter: 'blur(14px) saturate(1.5)', boxSizing: 'border-box', boxShadow: '0 8px 24px rgba(0,0,0,.3)', pointerEvents: 'auto', zIndex: 5 }}>
                   {!single.locked && (
                     <div
                       data-drag-handle
@@ -399,12 +418,28 @@ export function Stage({ screenId, mode, bleed = false }: { screenId: string; mod
                   <button type="button" data-testid="widget-gear" aria-label={t('sel.settings')} data-tip={t('sel.settingsTip')} style={base} onClick={() => useApp.getState().setInspectorOpen(true)}>
                     <Settings2 size={btn * 0.55} aria-hidden />
                   </button>
+                  <button type="button" data-testid="widget-dup" aria-label={t('common.duplicate')} data-tip={t('common.duplicate')} style={base} onClick={() => useApp.getState().duplicateWidgets(screenId, [single.id])}>
+                    <Copy size={btn * 0.5} aria-hidden />
+                  </button>
                   <button type="button" data-testid="widget-lock" aria-label={single.locked ? t('sel.unlock') : t('sel.lock')} data-tip={single.locked ? t('sel.unlock') : t('sel.lock')} style={base} onClick={() => useApp.getState().setLocked(screenId, [single.id], !single.locked)}>
                     {single.locked ? <Lock size={btn * 0.5} aria-hidden /> : <LockOpen size={btn * 0.5} aria-hidden />}
+                  </button>
+                  <button type="button" data-testid="widget-delete" aria-label={t('common.delete')} data-tip={t('common.delete')} style={base} onClick={() => useApp.getState().removeWidgets(screenId, [single.id])}>
+                    <Trash2 size={btn * 0.5} aria-hidden />
                   </button>
                 </div>
               );
             })()}
+            {guides && (
+              <>
+                {guides.x.map((gx) => (
+                  <div key={`gx${gx}`} data-testid="guide-x" style={{ position: 'absolute', left: gx - 1 / scale, top: 0, width: 2 / scale, height: canvas.h, background: 'rgba(255,255,255,.9)', boxShadow: '0 0 6px rgba(109,93,252,.9)', zIndex: 10002, pointerEvents: 'none' }} />
+                ))}
+                {guides.y.map((gy) => (
+                  <div key={`gy${gy}`} data-testid="guide-y" style={{ position: 'absolute', top: gy - 1 / scale, left: 0, height: 2 / scale, width: canvas.w, background: 'rgba(255,255,255,.9)', boxShadow: '0 0 6px rgba(109,93,252,.9)', zIndex: 10002, pointerEvents: 'none' }} />
+                ))}
+              </>
+            )}
             {marquee && <div style={{ position: 'absolute', left: marquee.x, top: marquee.y, width: marquee.w, height: marquee.h, border: `${2 / scale}px dashed var(--primary)`, background: 'rgba(37,99,235,.12)', zIndex: 10001, pointerEvents: 'none' }} />}
           </div>
         </ScreenRuntime>

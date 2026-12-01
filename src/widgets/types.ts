@@ -4,7 +4,7 @@ import type { z } from 'zod';
 import type { WidgetInstance, WidgetType } from '@/types';
 import type { TKey } from '@/i18n';
 
-export type WidgetCategory = 'content' | 'time' | 'class' | 'tools';
+export type WidgetCategory = 'content' | 'time' | 'class' | 'tools' | 'games';
 
 export interface WidgetProps<C> {
   widget: WidgetInstance<C>;

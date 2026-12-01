@@ -25,7 +25,7 @@ export function Inspector({ screenId }: { screenId: string }) {
   if (selected.length === 0) {
     return (
       <div aria-label={t('editor.inspector')}>
-        <p className="px-4 pb-1 pt-3 text-sm text-muted">{t('editor.nothingSelected')}</p>
+        <p className="px-4 pb-2 pr-14 pt-4 text-sm text-muted">{t('editor.nothingSelected')}</p>
         <Collapsible id="screen-info" title={t('editor.screenSection')} defaultOpen>
           <TextField label={t('editor.screenName')} value={screen.name} max={120} onChange={(name) => updateMeta(screenId, { name })} />
           <TextField label={t('editor.screenDescription')} value={screen.description} max={500} multiline onChange={(description) => updateMeta(screenId, { description })} />
@@ -61,7 +61,7 @@ export function Inspector({ screenId }: { screenId: string }) {
 
   return (
     <div aria-label={t('editor.inspector')}>
-      <h2 className="display px-4 pb-1 pt-3 text-lg font-extrabold">{single && def ? t(def.label) : t('sel.selected', { n: selected.length })}</h2>
+      <h2 className="display px-4 pb-2 pr-14 pt-4 text-xl font-extrabold">{single && def ? t(def.label) : t('sel.selected', { n: selected.length })}</h2>
       {single && def?.Settings && (
         <Collapsible id="w-settings" title={t('sel.settings')} defaultOpen>
           <def.Settings widget={single} config={single.config} update={(patch: Record<string, unknown>) => patchConfig(screenId, single.id, patch)} />

@@ -162,9 +162,9 @@ export function Editor({ id }: { id: string }) {
   const fade = `transition-opacity duration-300 ${chromeHidden ? 'pointer-events-none opacity-0' : 'opacity-100'}`;
 
   return (
-    <div className="relative h-dvh overflow-hidden bg-bg" data-testid="editor-root">
+    <div className="relative h-dvh overflow-hidden bg-bg" style={backgroundStyle(screen.background)} data-testid="editor-root">
       <div className="absolute inset-0 flex">
-        <main data-tour="stage" className="relative min-w-0 flex-1 overflow-hidden" style={backgroundStyle(screen.background)} aria-label={t('editor.canvasLabel')}>
+        <main data-tour="stage" className="relative min-w-0 flex-1 overflow-hidden" aria-label={t('editor.canvasLabel')}>
           <div className="absolute inset-0">
             <Stage screenId={id} mode="edit" bleed />
           </div>
@@ -205,12 +205,10 @@ export function Editor({ id }: { id: string }) {
 
         {/* Panel vlastností: na veľkej obrazovke vedľa tabule (tabuľu zmenší), na užšej ju prekrýva. */}
         {rightOpen && (
-          <aside className="glass-strong z-30 w-80 max-w-[calc(100%-1.5rem)] flex-none overflow-auto rounded-3xl max-xl:absolute max-xl:bottom-24 max-xl:right-3 max-xl:top-20 xl:m-3 xl:ml-0" data-testid="inspector">
-            <div className="sticky top-0 z-10 flex justify-end px-2 pt-2">
-              <button type="button" className="btn btn-icon btn-ghost" data-testid="inspector-close" aria-label={t('editor.inspectorClose')} data-tip={t('editor.inspectorClose')} onClick={() => setRightOpen(false)}>
-                <X size={20} aria-hidden />
-              </button>
-            </div>
+          <aside className="glass-strong panel-glass relative z-30 w-80 max-w-[calc(100%-1.5rem)] flex-none overflow-auto rounded-3xl max-xl:absolute max-xl:bottom-24 max-xl:right-3 max-xl:top-20 xl:m-3 xl:ml-0" data-testid="inspector">
+            <button type="button" className="glass-btn !absolute right-2 top-2 z-10 !text-[var(--text)]" data-testid="inspector-close" aria-label={t('editor.inspectorClose')} data-tip={t('editor.inspectorClose')} onClick={() => setRightOpen(false)}>
+              <X size={20} aria-hidden />
+            </button>
             <ScreenRuntime screenId={id} scale={1}>
               <Inspector screenId={id} />
             </ScreenRuntime>

@@ -48,7 +48,7 @@ export function Collapsible({
     }
   };
   return (
-    <section className={level === 1 ? 'border-b border-line' : 'mb-1'} data-section={id}>
+    <section className={level === 1 ? 'ts-sec border-b border-line' : 'mb-1'} data-section={id}>
       <h3 className="m-0">
         <button
           type="button"

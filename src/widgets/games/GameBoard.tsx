@@ -14,7 +14,7 @@ const BALLOON_TINT = ['hue-rotate(250deg)', 'none', 'hue-rotate(160deg)', 'hue-r
 function TrackVisual({ index, progress, goal }: { index: number; progress: number; goal: number }) {
   const pct = Math.min(1, progress / goal);
   return (
-    <div data-testid="game-visual" aria-hidden style={{ position: 'relative', height: '1.5em', fontSize: 'min(9cqw, 9cqh)', lineHeight: 1 }}>
+    <div data-testid="game-visual" aria-hidden style={{ position: 'relative', height: '1.5em', fontSize: 'min(13cqw, 10cqh)', lineHeight: 1 }}>
       <div style={{ position: 'absolute', left: 0, right: '1.1em', top: '50%', borderTop: '0.07em dashed color-mix(in srgb, currentColor 40%, transparent)' }} />
       <span style={{ position: 'absolute', right: 0, top: 0 }}>🏁</span>
       <span style={{ position: 'absolute', top: 0, left: `calc((100% - 2.2em) * ${pct})`, transition: 'left .45s ease-out' }}>{ANIMALS[index]}</span>
@@ -24,7 +24,7 @@ function TrackVisual({ index, progress, goal }: { index: number; progress: numbe
 
 function BalloonsVisual({ index, progress, goal }: { index: number; progress: number; goal: number }) {
   return (
-    <div data-testid="game-visual" aria-hidden style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '0.1em 0.15em', fontSize: goal > 12 ? 'min(5.5cqw, 6.5cqh)' : 'min(7cqw, 8cqh)', lineHeight: 1.1 }}>
+    <div data-testid="game-visual" aria-hidden style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '0.1em 0.15em', fontSize: goal > 12 ? 'min(8cqw, 7cqh)' : 'min(11cqw, 9cqh)', lineHeight: 1.1 }}>
       {Array.from({ length: goal }, (_, i) => {
         const popped = i < progress;
         const justPopped = i === progress - 1;
@@ -87,7 +87,7 @@ function Zone({ index, name, color, wins, goal, theme, player, phase, ask, displ
   const q = player.question;
   const text = display(q.prompt);
   const len = Array.from(text).length;
-  const promptSize = len <= 2 ? 'min(22cqw, 15cqh)' : len <= 9 ? 'min(14cqw, 11cqh)' : 'min(9cqw, 8cqh)';
+  const promptSize = len <= 2 ? 'min(22cqw, 15cqh)' : len <= 11 ? 'min(13cqw, 11cqh)' : 'min(9.5cqw, 8cqh)';
   const cols = q.options.length === 3 ? 3 : 2;
   const rows = Math.ceil(q.options.length / cols);
   return (
@@ -226,8 +226,9 @@ export function GameBoard({ theme, config, update }: WidgetProps<GameConfig> & {
   const seconds = Math.max(0, ((state.phase === 'done' ? state.finishedAt : now) - state.startedAt) / 1000);
   const winnerName = state.winner !== null ? names[state.winner] : '';
 
-  const cols = players === 4 ? 2 : players;
-  const rows = players === 4 ? 2 : 1;
+  // Všetci hráči sú vedľa seba v jednom rade (pred interaktívnou tabuľou by si pri 2×2 prekážali).
+  const cols = players;
+  const rows = 1;
 
   return (
     <div className="widget-body" style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: '1.6cqh', padding: '2cqmin', boxSizing: 'border-box' }}>

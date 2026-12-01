@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Play, RotateCcw, Trophy } from 'lucide-react';
 import { t } from '@/i18n';
-import { answer, newRace, restartRace, ropePosition, startRace, type PlayerState, type RaceState } from '@/lib/race';
+import { answer, finishTimed, newRace, restartRace, ropePosition, startRace, timeIsUp, type PlayerState, type RaceState } from '@/lib/race';
 import type { WidgetProps } from '../types';
-import { makeQuestion, type GameConfig, type Theme } from './gameConfig';
+import { makeQuestion, timedRules, type GameConfig, type Theme } from './gameConfig';
 
 const COLORS = ['#6d5dfc', '#ff6b81', '#12b886', '#f59f00'];
 const ANIMALS = ['🐢', '🐇', '🦊', '🐸'];
@@ -72,6 +72,10 @@ interface ZoneProps {
   name: string;
   color: string;
   wins: number;
+  /** Body hráča; zobrazujú sa iba v hre na čas. */
+  score?: number;
+  /** Postup do cieľa pre vizuál (v hre na čas z bodov). */
+  visual: number;
   goal: number;
   theme: Theme;
   player: PlayerState;
@@ -81,7 +85,7 @@ interface ZoneProps {
   onAnswer: (index: number, option: string) => void;
 }
 
-function Zone({ index, name, color, wins, goal, theme, player, phase, ask, display, onAnswer }: ZoneProps) {
+function Zone({ index, name, color, wins, score, visual, goal, theme, player, phase, ask, display, onAnswer }: ZoneProps) {
   const playing = phase === 'playing';
   const locked = playing && Date.now() < player.lockedUntil;
   const q = player.question;
@@ -110,13 +114,18 @@ function Zone({ index, name, color, wins, goal, theme, player, phase, ask, displ
     >
       <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8, fontSize: 'min(6cqw, 6.5cqh)', fontWeight: 800 }}>
         <span style={{ color, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</span>
+        {score !== undefined && (
+          <span data-testid={`game-score-${index}`} style={{ fontWeight: 900, whiteSpace: 'nowrap', marginLeft: 'auto', marginRight: '0.5em' }}>
+            ⭐ {score}
+          </span>
+        )}
         <span className="wmuted" data-testid={`game-wins-${index}`} style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
           🏆 {wins}
         </span>
       </header>
-      {theme === 'track' && <TrackVisual index={index} progress={player.progress} goal={goal} />}
-      {theme === 'balloons' && <BalloonsVisual index={index} progress={player.progress} goal={goal} />}
-      {theme === 'fill' && <FillVisual color={color} progress={player.progress} goal={goal} />}
+      {theme === 'track' && <TrackVisual index={index} progress={visual} goal={goal} />}
+      {theme === 'balloons' && <BalloonsVisual index={index} progress={visual} goal={goal} />}
+      {theme === 'fill' && <FillVisual color={color} progress={visual} goal={goal} />}
       <div className="wmuted" style={{ fontSize: 'min(4.4cqw, 4.8cqh)', textAlign: 'center', minHeight: '1.2em' }} data-testid={`game-hint-${index}`}>
         {locked ? t('w.game.wait') : ask}
       </div>
@@ -183,6 +192,7 @@ function Overlay({ children }: { children: ReactNode }) {
 export function GameBoard({ theme, config, update }: WidgetProps<GameConfig> & { theme: Theme }) {
   const tug = theme === 'tug';
   const players = tug ? 2 : config.players;
+  const timed = timedRules(config);
   const make = useCallback(() => makeQuestion(config), [config.subject, config.mathMode, config.slovakMode, config.max]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [state, setRaw] = useState<RaceState>(() => newRace(players, make));
@@ -201,29 +211,40 @@ export function GameBoard({ theme, config, update }: WidgetProps<GameConfig> & {
       return;
     }
     setState(newRace(players, make));
-  }, [players, config.subject, config.mathMode, config.slovakMode, config.max, config.goal, theme]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [players, config.subject, config.mathMode, config.slovakMode, config.max, config.goal, config.limit, config.seconds, config.right, config.wrong, theme]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Kým hra beží, prekresľuje sa čas a uplynutie zdržania po zlej odpovedi.
   useEffect(() => {
     if (state.phase !== 'playing') return;
-    const id = window.setInterval(() => setNow(Date.now()), 200);
+    const id = window.setInterval(() => {
+      const t0 = Date.now();
+      setNow(t0);
+      // Hra na čas: po uplynutí času sa vyhodnotí.
+      if (timed && timeIsUp(ref.current, t0, timed)) finish(finishTimed(ref.current, t0));
+    }, 200);
     return () => window.clearInterval(id);
-  }, [state.phase]);
+  }, [state.phase, config.limit, config.seconds]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const onAnswer = (i: number, option: string) => {
+  /** Uloží nový stav a pri skončení hry pripíše výhru. */
+  const finish = (next: RaceState) => {
     const prev = ref.current;
-    const next = answer(prev, i, option, Date.now(), make, config.goal, tug);
-    if (next === prev) return;
     setState(next);
     if (prev.phase === 'playing' && next.phase === 'done' && next.winner !== null) {
       update({ wins: Array.from({ length: players }, (_, k) => (config.wins[k] ?? 0) + (k === next.winner ? 1 : 0)) });
     }
+  };
+  const onAnswer = (i: number, option: string) => {
+    const prev = ref.current;
+    const next = answer(prev, i, option, Date.now(), make, config.goal, tug, timed);
+    if (next !== prev) finish(next);
   };
 
   const names = Array.from({ length: players }, (_, i) => config.names[i]?.trim() || t('w.game.player', { n: i + 1 }));
   const ask = config.subject === 'slovak' ? t(`w.game.ask.${config.slovakMode}`) : '';
   const display = config.subject === 'slovak' && config.slovakMode === 'iy' ? (p: string) => p.replace('_', '▢') : (p: string) => p;
   const seconds = Math.max(0, ((state.phase === 'done' ? state.finishedAt : now) - state.startedAt) / 1000);
+  const left = timed ? Math.max(0, Math.ceil(timed.seconds - seconds)) : 0;
+  const visualOf = (p: PlayerState) => (timed ? Math.min(config.goal, Math.floor(p.score / timed.right)) : p.progress);
   const winnerName = state.winner !== null ? names[state.winner] : '';
 
   // Všetci hráči sú vedľa seba v jednom rade (pred interaktívnou tabuľou by si pri 2×2 prekážali).
@@ -234,14 +255,19 @@ export function GameBoard({ theme, config, update }: WidgetProps<GameConfig> & {
     <div className="widget-body" style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: '1.6cqh', padding: '2cqmin', boxSizing: 'border-box' }}>
       {tug ? (
         <div style={{ flex: 'none', height: '14cqh' }}>
-          <RopeVisual position={ropePosition(state, config.goal)} names={[names[0]!, names[1]!]} />
+          <RopeVisual position={ropePosition(state, config.goal, timed)} names={[names[0]!, names[1]!]} />
         </div>
       ) : (
         state.phase !== 'ready' && (
           <div data-testid="game-time" className="wmuted" style={{ flex: 'none', textAlign: 'center', fontSize: 'min(3.2cqw, 4cqh)', fontWeight: 700 }}>
-            {t('w.game.time', { s: seconds.toFixed(1) })}
+            {timed ? t('w.game.left', { s: left }) : t('w.game.time', { s: seconds.toFixed(1) })}
           </div>
         )
+      )}
+      {tug && timed && state.phase !== 'ready' && (
+        <div data-testid="game-time" className="wmuted" style={{ flex: 'none', textAlign: 'center', fontSize: 'min(3.2cqw, 4cqh)', fontWeight: 700 }}>
+          {t('w.game.left', { s: left })}
+        </div>
       )}
       <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`, gap: '1.6cqmin' }}>
         {state.players.map((p, i) => (
@@ -251,6 +277,8 @@ export function GameBoard({ theme, config, update }: WidgetProps<GameConfig> & {
             name={names[i]!}
             color={COLORS[i]!}
             wins={config.wins[i] ?? 0}
+            score={timed ? p.score : undefined}
+            visual={visualOf(p)}
             goal={config.goal}
             theme={theme}
             player={p}
@@ -274,9 +302,17 @@ export function GameBoard({ theme, config, update }: WidgetProps<GameConfig> & {
         <Overlay>
           <Trophy aria-hidden style={{ width: 'min(14cqw, 20cqh)', height: 'min(14cqw, 20cqh)', color: '#ffd43b' }} />
           <div data-testid="game-winner" style={{ fontSize: 'min(8cqw, 12cqh)', fontWeight: 900 }}>
-            {players === 1 ? t('w.game.finished', { name: winnerName ?? '' }) : t('w.game.winner', { name: winnerName ?? '' })}
+            {state.tie ? t('w.game.tie') : players === 1 ? t('w.game.finished', { name: winnerName ?? '' }) : t('w.game.winner', { name: winnerName ?? '' })}
           </div>
-          <div style={{ fontSize: 'min(4cqw, 6cqh)' }}>{t('w.game.time', { s: seconds.toFixed(1) })}</div>
+          {timed ? (
+            <div data-testid="game-scores" style={{ fontSize: 'min(4cqw, 6cqh)', display: 'flex', gap: '3cqmin', flexWrap: 'wrap', justifyContent: 'center' }}>
+              {state.players.map((p, i) => (
+                <span key={i}>{names[i]}: <strong>{t('w.game.points', { n: p.score })}</strong></span>
+              ))}
+            </div>
+          ) : (
+            <div style={{ fontSize: 'min(4cqw, 6cqh)' }}>{t('w.game.time', { s: seconds.toFixed(1) })}</div>
+          )}
           <div style={{ display: 'flex', gap: '2cqmin', flexWrap: 'wrap', justifyContent: 'center' }}>
             <button type="button" data-testid="game-again" className="wbtn wbtn-primary" style={{ fontSize: 'min(4.6cqw, 7cqh)' }} onClick={() => setState(restartRace(ref.current, make))}>
               <RotateCcw aria-hidden /> {t('w.game.again')}

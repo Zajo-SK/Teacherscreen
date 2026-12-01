@@ -26,4 +26,13 @@ export const enW4 = {
   "admin.feedback.delete": "Delete",
   "admin.feedback.shot": "Image",
   "admin.feedback.missing": "Database migration 0005_feedback.sql is missing. Run it in Supabase (SQL Editor).",
+  "w.game.end": "Game ends",
+  "w.game.end.goal": "Task count",
+  "w.game.end.time": "Timed",
+  "w.game.seconds": "Game time (s)",
+  "w.game.right": "Points for correct",
+  "w.game.wrongPts": "Penalty for wrong",
+  "w.game.left": "{s} s left",
+  "w.game.tie": "It's a tie!",
+  "w.game.points": "{n} pts",
 };

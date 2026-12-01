@@ -26,4 +26,13 @@ export const w4 = {
   "admin.feedback.delete": "Zmazať",
   "admin.feedback.shot": "Obrázok",
   "admin.feedback.missing": "Chýba databázová migrácia 0005_feedback.sql. Spustite ju v Supabase (SQL Editor).",
+  "w.game.end": "Koniec hry",
+  "w.game.end.goal": "Počet úloh",
+  "w.game.end.time": "Na čas",
+  "w.game.seconds": "Čas hry (s)",
+  "w.game.right": "Body za správnu",
+  "w.game.wrongPts": "Odpočet za chybnú",
+  "w.game.left": "Zostáva {s} s",
+  "w.game.tie": "Remíza!",
+  "w.game.points": "{n} b.",
 } as const;

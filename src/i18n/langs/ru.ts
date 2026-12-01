@@ -1,9 +1,11 @@
 import type { Dictionary } from '../index';
 import { ruW2 } from './ru.w2';
 import { ruW3 } from './ru.w3';
+import { ruW4 } from './ru.w4';
 export const ru: Dictionary = {
   ...ruW2,
   ...ruW3,
+  ...ruW4,
   'app.name': 'TeacherScreen',
   'app.tagline': 'Интерактивная доска с виджетами для вашего класса',
   'common.cancel': 'Отмена',

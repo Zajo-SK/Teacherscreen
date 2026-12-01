@@ -40,6 +40,18 @@ export interface AuditRow {
   detail: string;
   created_at: string;
 }
+export type FeedbackKind = 'bug' | 'idea' | 'other';
+export interface FeedbackRow {
+  id: string;
+  created_at: string;
+  nick: string;
+  kind: FeedbackKind;
+  message: string;
+  page: string;
+  user_agent: string;
+  has_screenshot: boolean;
+  status: 'new' | 'done';
+}
 export interface ShareRow {
   id: string;
   grantee_id: string;
@@ -234,6 +246,25 @@ export const api = {
   },
   async adminAudit(): Promise<AuditRow[]> {
     return run<AuditRow[]>((sb) => sb.from('admin_audit').select('id,action,target_nick,detail,created_at').order('created_at', { ascending: false }).limit(50));
+  },
+  // ---- pripomienky a chyby
+  async sendFeedback(f: { kind: FeedbackKind; message: string; screenshot: string | null }): Promise<void> {
+    await run((sb) =>
+      sb.rpc('submit_feedback', { p_kind: f.kind, p_message: f.message, p_page: location.hash.slice(0, 300), p_user_agent: `${navigator.userAgent} | ${innerWidth}x${innerHeight} | ${navigator.language}`.slice(0, 400), p_screenshot: f.screenshot ?? '' }),
+    );
+  },
+  async adminFeedback(): Promise<FeedbackRow[]> {
+    return run<FeedbackRow[]>((sb) => sb.from('feedback').select('id,created_at,nick,kind,message,page,user_agent,has_screenshot,status').order('created_at', { ascending: false }).limit(200));
+  },
+  async adminFeedbackScreenshot(id: string): Promise<string | null> {
+    const rows = await run<{ screenshot: string | null }[]>((sb) => sb.from('feedback').select('screenshot').eq('id', id).limit(1));
+    return rows[0]?.screenshot ?? null;
+  },
+  async adminSetFeedbackStatus(id: string, status: 'new' | 'done'): Promise<void> {
+    await run((sb) => sb.rpc('admin_set_feedback_status', { p_id: id, p_status: status }));
+  },
+  async adminDeleteFeedback(id: string): Promise<void> {
+    await run((sb) => sb.rpc('admin_delete_feedback', { p_id: id }));
   },
   async changeOwnPassword(password: string): Promise<void> {
     try {

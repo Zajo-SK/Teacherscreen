@@ -1,8 +1,10 @@
 import { useMemo, useRef, useState } from 'react';
-import { Archive, Copy, Users, FolderPlus, LayoutTemplate, Pencil, Play, Plus, Search, Settings, Share, Trash2, Upload } from 'lucide-react';
+import { Archive, Copy, MessageSquarePlus, Users, FolderPlus, LayoutTemplate, Pencil, Play, Plus, Search, Settings, Share, Trash2, Upload } from 'lucide-react';
 import { ScreenThumb } from '@/components/Stage';
 import { ConfirmDialog, Modal } from '@/components/ui';
 import { SettingsDialog } from '@/components/SettingsDialog';
+import { FeedbackDialog } from '@/backend/FeedbackDialog';
+import { isBackendConfigured } from '@/backend/client';
 import { ClassesDialog } from '@/components/ClassesDialog';
 import { t } from '@/i18n';
 import { navigate } from '@/lib/router';
@@ -148,6 +150,7 @@ export function HomePage() {
   const corrupted = useApp((s) => s.corrupted);
   const [query, setQuery] = useState('');
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [classesOpen, setClassesOpen] = useState(false);
   const classes = useApp((s) => s.classes);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -197,6 +200,11 @@ export function HomePage() {
           <Users size={18} aria-hidden /> {t('classes.open')}
         </button>
         <AccountButton />
+        {isBackendConfigured && (
+          <button type="button" className="btn" data-testid="feedback-btn" onClick={() => setFeedbackOpen(true)}>
+            <MessageSquarePlus size={18} aria-hidden /> {t('feedback.open')}
+          </button>
+        )}
         <button type="button" className="btn btn-icon" data-tour="settings" aria-label={t('settings.title')} onClick={() => setSettingsOpen(true)}>
           <Settings size={20} aria-hidden />
         </button>
@@ -309,6 +317,7 @@ export function HomePage() {
         </div>
       </section>
       <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      <FeedbackDialog open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
       <Tour id="home" steps={HOME_TOUR} />
       <ClassesDialog open={classesOpen} onClose={() => setClassesOpen(false)} />
     </div>

@@ -2,9 +2,11 @@ import type { Dictionary } from '../index';
 
 import { enW2 } from './en.w2';
 import { enW3 } from './en.w3';
+import { enW4 } from './en.w4';
 export const en: Dictionary = {
   ...enW2,
   ...enW3,
+  ...enW4,
   'app.name': 'TeacherScreen',
   'app.tagline': 'An interactive whiteboard with widgets for your class',
   'common.cancel': 'Cancel',

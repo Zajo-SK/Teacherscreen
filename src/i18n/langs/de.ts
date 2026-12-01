@@ -1,9 +1,11 @@
 import type { Dictionary } from '../index';
 import { deW2 } from './de.w2';
 import { deW3 } from './de.w3';
+import { deW4 } from './de.w4';
 export const de: Dictionary = {
   ...deW2,
   ...deW3,
+  ...deW4,
   'app.name': 'TeacherScreen',
   'app.tagline': 'Interaktive Tafel mit Widgets für deine Klasse',
   'common.cancel': 'Abbrechen',

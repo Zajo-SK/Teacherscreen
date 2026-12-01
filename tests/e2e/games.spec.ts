@@ -1,57 +1,73 @@
 import { expect, test } from './fixtures';
-import { addWidget, newScreen, openApp, widget } from './helpers';
+import { addWidget, dragBy, newScreen, openApp, widget } from './helpers';
 
-test.describe('hry pre 1. stupeň', () => {
-  test('Počítanie: pridá sa z lišty, správna odpoveď dá bod, zlá sa vypne', async ({ page }) => {
+const TYPES = ['game-track', 'game-balloons', 'game-fill', 'game-tug'] as const;
+
+function solve(prompt: string): string {
+  const m = prompt.match(/^(\d+) ([+−]) (\d+) = \?$/)!;
+  return String(m[2] === '+' ? Number(m[1]) + Number(m[3]) : Number(m[1]) - Number(m[3]));
+}
+
+test.describe('súťažné hry', () => {
+  test.beforeEach(async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('ts.notour', '1'));
-    await openApp(page);
-    await newScreen(page, false);
-    await addWidget(page, 'mathquiz');
-    const w = widget(page, 'mathquiz');
-    await expect(w.getByTestId('quiz-option')).toHaveCount(4);
-
-    const prompt = (await w.getByTestId('quiz-prompt').textContent())!;
-    const m = prompt.match(/^(\d+) ([+−]) (\d+) = \?$/)!;
-    const right = String(m[2] === '+' ? Number(m[1]) + Number(m[3]) : Number(m[1]) - Number(m[3]));
-
-    // najprv zlá odpoveď
-    const options = await w.getByTestId('quiz-option').allTextContents();
-    const wrong = options.find((o) => o !== right)!;
-    await w.getByTestId('quiz-option').filter({ hasText: new RegExp(`^${wrong}$`) }).click();
-    await expect(w.getByTestId('quiz-feedback')).toContainText('Skús ešte raz');
-    await w.getByTestId('quiz-option').filter({ hasText: new RegExp(`^${right}$`) }).click();
-    await expect(w.getByTestId('quiz-feedback')).toContainText('Správne!');
-    await expect(w.getByTestId('quiz-score')).toContainText('Body: 0'); // druhý pokus bod nedáva
-    // po chvíli príde nová otázka
-    await expect(w.getByTestId('quiz-feedback')).toHaveText('', { timeout: 4000 });
   });
 
-  test('Slovenčina a Pexeso sa dajú pridať a ovládať', async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem('ts.notour', '1'));
+  test('tlačidlo „Hry“ otvorí ponuku so všetkými hrami a hry nie sú medzi bežnými widgetmi', async ({ page }) => {
     await openApp(page);
     await newScreen(page, false);
-    await addWidget(page, 'slovak');
-    await addWidget(page, 'memory');
-    await expect(widget(page, 'slovak').getByTestId('quiz-option')).toHaveCount(4);
-    const cards = widget(page, 'memory').getByTestId('memory-card');
-    await expect(cards).toHaveCount(12);
-    await cards.nth(0).click();
-    await expect(widget(page, 'memory').locator('[data-testid="memory-card"][data-state="open"]')).toHaveCount(1);
+    await page.getByTestId('bar-games-btn').click();
+    for (const type of TYPES) await expect(page.getByTestId(`game-card-${type}`)).toBeVisible();
+    await expect(page.getByTestId('bar-games')).toContainText('Preťahovanie lanom');
+    await page.getByTestId('game-card-game-balloons').click();
+    await expect(widget(page, 'game-balloons')).toBeVisible();
+    await expect(page.getByTestId('bar-games')).toHaveCount(0); // ponuka sa po výbere zavrie
+    // „Viac“ hry neobsahuje
+    await page.getByTestId('bar-more-btn').click();
+    await expect(page.getByTestId('bar-more')).toBeVisible();
+    for (const type of TYPES) await expect(page.getByTestId(`add-${type}`)).toHaveCount(0);
   });
 
-  test('hru možno presunúť za ľubovoľné miesto mimo tlačidiel (živý režim)', async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem('ts.notour', '1'));
+  test('dvaja hráči: Štart, správne odpovede posúvajú hráča a vyhráva ten, kto je prvý v cieli', async ({ page }) => {
     await openApp(page);
     await newScreen(page, false);
-    await addWidget(page, 'mathquiz');
-    const w = widget(page, 'mathquiz');
+    await addWidget(page, 'game-track');
+    const w = widget(page, 'game-track');
+    await expect(w.getByTestId('game-start')).toBeVisible();
+    await w.getByTestId('game-start').click();
+    const z0 = w.getByTestId('game-zone-0');
+    for (let i = 0; i < 10; i++) {
+      const prompt = (await z0.getByTestId('game-prompt').textContent())!;
+      await z0.getByTestId('game-option').filter({ hasText: new RegExp(`^${solve(prompt)}$`) }).click();
+    }
+    await expect(w.getByTestId('game-winner')).toContainText('Hráč 1 vyhráva!');
+    await expect(w.getByTestId('game-wins-0')).toContainText('1');
+    await w.getByTestId('game-again').click();
+    await expect(w.getByTestId('game-start')).toBeVisible();
+  });
+
+  test('hra sa dá presunúť za zónu hráča (živý režim) a lano má dvoch hráčov', async ({ page }) => {
+    await openApp(page);
+    await newScreen(page, false);
+    await addWidget(page, 'game-tug');
+    const w = widget(page, 'game-tug');
+    await expect(w.getByTestId('game-rope')).toBeVisible();
+    await expect(w.locator('[data-testid^="game-zone-"]')).toHaveCount(2);
     const before = await w.boundingBox();
-    // chytíme horný okraj (pokyn nad zadaním), kde nie je tlačidlo
-    await page.mouse.move(before!.x + 20, before!.y + 14);
-    await page.mouse.down();
-    await page.mouse.move(before!.x + 120, before!.y + 80, { steps: 6 });
-    await page.mouse.up();
+    // chytíme okraj widgetu mimo tlačidiel
+    await dragBy(page, { x: before!.x + 6, y: before!.y + before!.height / 2 }, 120, 60);
     const after = await w.boundingBox();
     expect(Math.round(after!.x - before!.x)).toBeGreaterThan(50);
+  });
+
+  test('počet hráčov v nastaveniach zmení počet zón', async ({ page }) => {
+    await openApp(page);
+    await newScreen(page, false);
+    await addWidget(page, 'game-balloons');
+    const w = widget(page, 'game-balloons');
+    await expect(w.locator('[data-testid^="game-zone-"]')).toHaveCount(2);
+    await page.getByTestId('widget-gear').click();
+    await page.getByTestId('inspector').getByRole('button', { name: '4', exact: true }).click();
+    await expect(w.locator('[data-testid^="game-zone-"]')).toHaveCount(4);
   });
 });

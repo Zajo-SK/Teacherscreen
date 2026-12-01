@@ -30,10 +30,16 @@ export async function openSection(page: Page, id: string) {
 
 export async function addWidget(page: Page, type: string) {
   const n = await page.locator(`[data-widget-type="${type}"]`).count();
-  const tile = page.getByTestId(`add-${type}`);
-  const inMore = !(await tile.isVisible());
-  if (inMore) await page.getByTestId('bar-more-btn').click();
-  await tile.click();
+  if (type.startsWith('game-')) {
+    // hry sa vyberajú z ponuky „Hry“
+    await page.getByTestId('bar-games-btn').click();
+    await page.getByTestId(`game-card-${type}`).click();
+  } else {
+    const tile = page.getByTestId(`add-${type}`);
+    const inMore = !(await tile.isVisible());
+    if (inMore) await page.getByTestId('bar-more-btn').click();
+    await tile.click();
+  }
   await expect(page.locator(`[data-widget-type="${type}"]`)).toHaveCount(n + 1);
 }
 

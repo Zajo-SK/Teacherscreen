@@ -62,9 +62,10 @@ export type WidgetType =
   | 'embed'
   | 'pdf'
   | 'mindmap'
-  | 'mathquiz'
-  | 'slovak'
-  | 'memory';
+  | 'game-track'
+  | 'game-balloons'
+  | 'game-fill'
+  | 'game-tug';
 
 export interface WidgetColors {
   /** CSS farba pozadia widgetu; undefined = predvolená podľa témy. */

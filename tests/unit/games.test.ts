@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { IY_ITEMS, WORDS, mathQuestion, memoryDeck, shuffle, slovakQuestion, type MathMode, type Question } from '@/lib/games';
+import { IY_ITEMS, WORDS, mathQuestion, rangesFor, shuffle, slovakQuestion, validRange, type MathMode, type Question } from '@/lib/games';
 
 /** Opakovateľný „náhodný“ generátor (mulberry32), aby testy neboli závislé od náhody. */
 function seeded(seed: number) {
@@ -164,41 +164,14 @@ describe('slovakQuestion', () => {
   });
 });
 
-describe('memoryDeck', () => {
-  for (const set of ['math', 'letters', 'words'] as const) {
-    it(`${set}: každá dvojica má presne dve karty a tváre sú jedinečné`, () => {
-      for (const pairs of [2, 6, 10]) {
-        for (let s = 1; s <= 30; s++) {
-          const deck = memoryDeck(set, pairs, seeded(s));
-          expect(deck).toHaveLength(pairs * 2);
-          const byPair = new Map<number, string[]>();
-          deck.forEach((c) => byPair.set(c.pair, [...(byPair.get(c.pair) ?? []), c.face]));
-          expect(byPair.size).toBe(pairs);
-          for (const faces of byPair.values()) expect(faces).toHaveLength(2);
-          expect(new Set(deck.map((c) => c.face)).size).toBe(deck.length); // žiadne dve karty nevyzerajú rovnako
-          expect(new Set(deck.map((c) => c.id)).size).toBe(deck.length);
-        }
-      }
-    });
-  }
-
-  it('math: príklad a výsledok sa naozaj rovnajú', () => {
-    for (let s = 1; s <= 50; s++) {
-      const deck = memoryDeck('math', 6, seeded(s));
-      const byPair = new Map<number, string[]>();
-      deck.forEach((c) => byPair.set(c.pair, [...(byPair.get(c.pair) ?? []), c.face]));
-      for (const faces of byPair.values()) {
-        const expr = faces.find((f) => f.includes('+') || f.includes('−'))!;
-        const num = faces.find((f) => f !== expr)!;
-        const m = expr.match(/^(\d+) ([+−]) (\d+)$/)!;
-        const v = m[2] === '+' ? Number(m[1]) + Number(m[3]) : Number(m[1]) - Number(m[3]);
-        expect(v).toBe(Number(num));
-      }
-    }
-  });
-
-  it('počet dvojíc sa obmedzí na 2–10', () => {
-    expect(memoryDeck('letters', 0, seeded(1))).toHaveLength(4);
-    expect(memoryDeck('letters', 99, seeded(1))).toHaveLength(20);
+describe('rozsahy čísel', () => {
+  it('riadia sa typom úloh', () => {
+    expect(rangesFor('mul')).toEqual([5, 10]);
+    expect(rangesFor('complete')).toEqual([10, 20]);
+    expect(rangesFor('add')).toEqual([10, 20, 100]);
+    expect(validRange('add', 7)).toBe(20);
+    expect(validRange('mul', 100)).toBe(10);
+    expect(validRange('complete', 100)).toBe(20);
+    expect(validRange('sub', 100)).toBe(100);
   });
 });

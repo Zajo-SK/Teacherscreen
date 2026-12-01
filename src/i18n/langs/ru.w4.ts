@@ -26,4 +26,13 @@ export const ruW4 = {
   "admin.feedback.delete": "Удалить",
   "admin.feedback.shot": "Изображение",
   "admin.feedback.missing": "Отсутствует миграция базы 0005_feedback.sql. Запустите её в Supabase (SQL Editor).",
+  "w.game.end": "Конец игры",
+  "w.game.end.goal": "Число заданий",
+  "w.game.end.time": "На время",
+  "w.game.seconds": "Время игры (с)",
+  "w.game.right": "Баллы за верный",
+  "w.game.wrongPts": "Штраф за неверный",
+  "w.game.left": "Осталось {s} с",
+  "w.game.tie": "Ничья!",
+  "w.game.points": "{n} б.",
 };

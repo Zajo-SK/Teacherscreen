@@ -6,6 +6,13 @@ import { int, oneOf, strList } from '../fields';
 import type { SettingsProps } from '../types';
 
 export const MATH_MODES = ['add', 'sub', 'mix', 'complete', 'mul', 'compare'] as const satisfies readonly MathMode[];
+export const TIME_OPTIONS = [30, 60, 90, 120] as const;
+
+/** Pravidlá hry na čas z nastavení (alebo undefined, ak sa hrá na počet úloh). */
+export function timedRules(c: Pick<GameConfig, 'limit' | 'seconds' | 'right' | 'wrong'>) {
+  return c.limit === 'time' ? { seconds: c.seconds, right: c.right, wrong: c.wrong } : undefined;
+}
+
 export const SLOVAK_MODES = ['first', 'syllables', 'iy'] as const satisfies readonly SlovakMode[];
 export type Theme = 'track' | 'balloons' | 'fill' | 'tug';
 
@@ -20,6 +27,11 @@ export function gameSchema(defaultGoal: number) {
     /** Najväčšie číslo (sčítanie/odčítanie), cieľové číslo (doplň do) alebo najväčší činiteľ (násobilka). */
     max: int(10, 5, 100),
     goal: int(defaultGoal, 3, 20),
+    /** Koniec hry: po splnení počtu úloh (`goal`) alebo po uplynutí času (vyhráva najviac bodov). */
+    limit: oneOf(['goal', 'time'] as const, 'goal'),
+    seconds: int(60, 15, 300),
+    right: int(2, 1, 5),
+    wrong: int(1, 0, 5),
     /** Počet výhier hráčov (prežije aj obnovenie stránky). */
     wins: z.array(int(0, 0, 9999)).max(4).catch([]),
   });
@@ -77,7 +89,24 @@ export function GameSettings({ config, update, theme }: SettingsProps<GameConfig
           onChange={(slovakMode) => update({ slovakMode })}
         />
       )}
-      <NumberField label={tug ? t('w.game.goalTug') : t('w.game.goal')} value={config.goal} min={3} max={20} onChange={(goal) => update({ goal })} />
+      <Segmented
+        label={t('w.game.end')}
+        value={config.limit}
+        options={[
+          { value: 'goal' as const, label: t('w.game.end.goal') },
+          { value: 'time' as const, label: t('w.game.end.time') },
+        ]}
+        onChange={(limit) => update({ limit })}
+      />
+      {config.limit === 'time' ? (
+        <>
+          <Segmented label={t('w.game.seconds')} value={config.seconds} options={TIME_OPTIONS.map((n) => ({ value: n as number, label: String(n) }))} onChange={(seconds) => update({ seconds })} />
+          <Segmented label={t('w.game.right')} value={config.right} options={[1, 2, 3, 5].map((n) => ({ value: n, label: `+${n}` }))} onChange={(right) => update({ right })} />
+          <Segmented label={t('w.game.wrongPts')} value={config.wrong} options={[0, 1, 2, 3].map((n) => ({ value: n, label: n === 0 ? '0' : `−${n}` }))} onChange={(wrong) => update({ wrong })} />
+        </>
+      ) : (
+        <NumberField label={tug ? t('w.game.goalTug') : t('w.game.goal')} value={config.goal} min={3} max={20} onChange={(goal) => update({ goal })} />
+      )}
       {Array.from({ length: players }, (_, i) => (
         <TextField
           key={i}

@@ -23,7 +23,7 @@ lucide-react, pdfjs-dist (legacy build, lazy), voliteľný Supabase backend (`sr
   v `src/widgets/registry.ts` + typ v `WidgetType` (`src/types.ts`). Interaktívne prvky vo widgete: `data-no-drag`.
   Rozmery vo widgetoch cez container query jednotky (`cqw/cqh/cqmin`) v `.widget-body`.
 - Editor: `src/pages/Editor.tsx` – sklenené pilulky hore (názov/stav vľavo, zoom, celá obrazovka a menu „⋯“ vpravo), dolný dock `WidgetBar` (obsahuje aj `ScreenSwitcher` a späť/znova), plávajúci `Inspector`. Je len jeden živý režim: samostatná prezentácia neexistuje (`#/present/ID` sa otvorí ako editor). Pomocné sklenené triedy `.glass`, `.glass-strong`, `.glass-btn` sú v `src/index.css`.
-- Hry (kategória `games`, výber cez tlačidlo „Hry“ v doku, nie v „Viac“): pravidlá súťaže 1–4 hráčov `src/lib/race.ts`, otázky `src/lib/games.ts` (obe čisté, s testami), vzhľad `src/widgets/games/GameBoard.tsx`, definície `src/widgets/defs/games.tsx` (`game-track`, `game-balloons`, `game-fill`, `game-tug`).
+- Hry (kategória `games`, výber cez tlačidlo „Hry“ v doku, nie v „Viac“): pravidlá súťaže 1–4 hráčov `src/lib/race.ts`, otázky `src/lib/games.ts` (obe čisté, s testami), vzhľad `src/widgets/games/GameBoard.tsx`, definície `src/widgets/defs/games.tsx` (`game-track`, `game-balloons`, `game-fill`, `game-tug`). Hry končia buď počtom úloh, alebo na čas (`limit: 'time'`: správna +body, chybná −body, minimum 0, víťaz = najviac bodov, pri zhode remíza; pravidlá `TimedRules` v `race.ts`).
 - Zmenšený widget (pod predvolenou veľkosťou) sa vykreslí v predvolenom rozložení a zmenší ako celok (`Scaled` v `Stage.tsx`, `src/lib/uiScale.ts`); widget dostane logickú veľkosť a upravenú mierku.
 - Náhľady obrazoviek (`ScreenThumb`) vykresľujú skutočné widgety (inert, len keď sú vo výhľade).
 

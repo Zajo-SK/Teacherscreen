@@ -26,4 +26,13 @@ export const plW4 = {
   "admin.feedback.delete": "Usuń",
   "admin.feedback.shot": "Obraz",
   "admin.feedback.missing": "Brakuje migracji bazy 0005_feedback.sql. Uruchom ją w Supabase (SQL Editor).",
+  "w.game.end": "Koniec gry",
+  "w.game.end.goal": "Liczba zadań",
+  "w.game.end.time": "Na czas",
+  "w.game.seconds": "Czas gry (s)",
+  "w.game.right": "Punkty za poprawną",
+  "w.game.wrongPts": "Odejmowanie za błędną",
+  "w.game.left": "Zostało {s} s",
+  "w.game.tie": "Remis!",
+  "w.game.points": "{n} pkt",
 };

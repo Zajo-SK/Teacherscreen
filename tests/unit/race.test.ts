@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Question } from '@/lib/games';
-import { LOCK_MS, answer, newRace, restartRace, ropePosition, startRace } from '@/lib/race';
+import { LOCK_MS, answer, finishTimed, newRace, restartRace, ropePosition, startRace, timeIsUp, type TimedRules } from '@/lib/race';
 
 /** Jednoduchá, predvídateľná otázka: správna odpoveď je vždy „ok“. */
 let n = 0;
@@ -130,3 +130,60 @@ describe('preťahovanie lanom', () => {
   });
 });
 
+
+describe('hra na čas – body', () => {
+  const rules: TimedRules = { seconds: 60, right: 2, wrong: 1 };
+  const play = () => startRace(newRace(2, make), 1000);
+
+  it('správna odpoveď dá +2 body a hra nekončí počtom úloh', () => {
+    let s = play();
+    for (let i = 0; i < 30; i++) s = answer(s, 0, 'ok', 2000 + i, make, 3, false, rules);
+    expect(s.phase).toBe('playing');
+    expect(s.players[0]!.score).toBe(60);
+  });
+
+  it('chybná odpoveď uberie bod, ale pod nulu sa nejde', () => {
+    let s = answer(play(), 0, 'ok', 2000, make, 5, false, rules); // 2 body
+    s = answer(s, 0, 'zle1', 3000, make, 5, false, rules);
+    expect(s.players[0]!.score).toBe(1);
+    s = answer(s, 0, 'zle2', 3000 + LOCK_MS + 1, make, 5, false, rules);
+    expect(s.players[0]!.score).toBe(0);
+    s = answer(s, 0, 'zle3', 6000, make, 5, false, rules);
+    expect(s.players[0]!.score).toBe(0);
+  });
+
+  it('po uplynutí času vyhráva ten, kto má viac bodov', () => {
+    let s = play();
+    s = answer(s, 1, 'ok', 2000, make, 5, false, rules);
+    expect(timeIsUp(s, 1000 + 59_999, rules)).toBe(false);
+    expect(timeIsUp(s, 1000 + 60_000, rules)).toBe(true);
+    s = finishTimed(s, 61_000);
+    expect(s.phase).toBe('done');
+    expect(s.winner).toBe(1);
+    expect(s.tie).toBe(false);
+  });
+
+  it('pri rovnosti bodov je remíza a nikto nepripíše výhru', () => {
+    const s = finishTimed(play(), 61_000);
+    expect(s.winner).toBeNull();
+    expect(s.tie).toBe(true);
+  });
+
+  it('jeden hráč vždy vyhrá (nie remíza)', () => {
+    const s = finishTimed(startRace(newRace(1, make), 0), 61_000);
+    expect(s.winner).toBe(0);
+    expect(s.tie).toBe(false);
+  });
+
+  it('odpoveď po uplynutí času hru ukončí a nezapočíta sa', () => {
+    const s = answer(play(), 0, 'ok', 1000 + 61_000, make, 5, false, rules);
+    expect(s.phase).toBe('done');
+    expect(s.players[0]!.score).toBe(0);
+  });
+
+  it('lano v hre na čas sa hýbe podľa rozdielu bodov', () => {
+    let s = play();
+    for (let i = 0; i < 5; i++) s = answer(s, 1, 'ok', 2000 + i, make, 5, true, rules);
+    expect(ropePosition(s, 5, rules)).toBe(1);
+  });
+});

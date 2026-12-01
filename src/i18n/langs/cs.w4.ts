@@ -26,4 +26,13 @@ export const csW4 = {
   "admin.feedback.delete": "Smazat",
   "admin.feedback.shot": "Obrázek",
   "admin.feedback.missing": "Chybí databázová migrace 0005_feedback.sql. Spusťte ji v Supabase (SQL Editor).",
+  "w.game.end": "Konec hry",
+  "w.game.end.goal": "Počet úloh",
+  "w.game.end.time": "Na čas",
+  "w.game.seconds": "Čas hry (s)",
+  "w.game.right": "Body za správnou",
+  "w.game.wrongPts": "Odpočet za chybnou",
+  "w.game.left": "Zbývá {s} s",
+  "w.game.tie": "Remíza!",
+  "w.game.points": "{n} b.",
 };

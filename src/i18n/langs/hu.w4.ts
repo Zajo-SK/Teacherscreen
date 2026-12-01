@@ -26,4 +26,13 @@ export const huW4 = {
   "admin.feedback.delete": "Törlés",
   "admin.feedback.shot": "Kép",
   "admin.feedback.missing": "Hiányzik a 0005_feedback.sql adatbázis-migráció. Futtassa a Supabase-ben (SQL Editor).",
+  "w.game.end": "A játék vége",
+  "w.game.end.goal": "Feladatok száma",
+  "w.game.end.time": "Időre",
+  "w.game.seconds": "Játékidő (mp)",
+  "w.game.right": "Pont a helyesért",
+  "w.game.wrongPts": "Levonás a hibásért",
+  "w.game.left": "Hátravan {s} mp",
+  "w.game.tie": "Döntetlen!",
+  "w.game.points": "{n} p.",
 };

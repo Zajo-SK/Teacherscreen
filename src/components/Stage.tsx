@@ -8,9 +8,10 @@ import { snapToGuides, type Guides } from '@/lib/guides';
 import { contrastText } from '@/lib/color';
 import { bgPresetUrl } from '@/lib/backgrounds';
 import { sortByZ } from '@/lib/screenOps';
+import { uiScale } from '@/lib/uiScale';
 import { getWidgetDefinition } from '@/widgets/registry';
 import { ScreenRuntime } from '@/widgets/ScreenRuntime';
-import { RuntimeContext, defaultRuntime } from '@/widgets/runtime';
+import { RuntimeContext, defaultRuntime, useRuntime } from '@/widgets/runtime';
 
 export function backgroundStyle(bg: Background): CSSProperties {
   switch (bg.kind) {
@@ -22,6 +23,25 @@ export function backgroundStyle(bg: Background): CSSProperties {
     case 'preset':
       return { background: `center / cover no-repeat ${bgPresetUrl(bg.value) ?? 'var(--bg)'}` };
   }
+}
+
+/**
+ * Pri zmenšení pod predvolenú veľkosť sa widget vykreslí v „predvolenom“ rozložení a celý sa zmenší, takže sa zmenšujú
+ * všetky prvky spolu (tlačidlá, písmo, medzery, ikony). Pri väčšej veľkosti zostáva rozloženie ako doteraz (viac miesta).
+ * Widgetu sa odovzdá logická veľkosť a upravená mierka (kreslenie, ťahanie).
+ */
+function Scaled({ size, base, children }: { size: { w: number; h: number }; base: { w: number; h: number }; children: (logical: { w: number; h: number }) => ReactNode }) {
+  const ui = uiScale(size, base);
+  const rt = useRuntime();
+  const scaledRt = useMemo(() => (ui === 1 ? rt : { ...rt, scale: rt.scale * ui }), [rt, ui]);
+  const logical = { w: size.w / ui, h: size.h / ui };
+  return (
+    <RuntimeContext.Provider value={scaledRt}>
+      <div data-ui-scale={ui} style={{ position: 'relative', width: logical.w, height: logical.h, transform: ui === 1 ? undefined : `scale(${ui})`, transformOrigin: '0 0' }}>
+        {children(logical)}
+      </div>
+    </RuntimeContext.Provider>
+  );
 }
 
 class WidgetBoundary extends Component<{ children: ReactNode; label: string }, { failed: boolean }> {
@@ -120,7 +140,9 @@ const WidgetView = memo(function WidgetView({ widget, rect, mode, selected, scal
       onPointerCancel={edit ? onGestureEnd : undefined}
     >
       <WidgetBoundary label={t(def.label)}>
-        <Comp widget={{ ...widget, w: rect.w, h: rect.h }} config={widget.config} update={update} mode={mode} />
+        <Scaled size={rect} base={def.defaultSize}>
+          {(logical) => <Comp widget={{ ...widget, w: logical.w, h: logical.h }} config={widget.config} update={update} mode={mode} />}
+        </Scaled>
       </WidgetBoundary>
     </div>
   );
@@ -495,7 +517,9 @@ function ThumbWidget({ widget }: { widget: WidgetInstance }) {
       }}
     >
       <WidgetBoundary label={t(def.label)}>
-        <Comp widget={widget} config={widget.config} update={noopUpdate} mode="present" />
+        <Scaled size={widget} base={def.defaultSize}>
+          {(logical) => <Comp widget={{ ...widget, w: logical.w, h: logical.h }} config={widget.config} update={noopUpdate} mode="present" />}
+        </Scaled>
       </WidgetBoundary>
     </div>
   );

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, CircleAlert, Cloud, Home, Loader2, Maximize, MoreHorizontal, Minimize, PanelRight, Settings, Share, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { Check, CircleAlert, Cloud, Home, Loader2, Maximize, MessageSquarePlus, MoreHorizontal, Minimize, PanelRight, Settings, Share, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { Stage, backgroundStyle } from '@/components/Stage';
 import { SettingsDialog } from '@/components/SettingsDialog';
 import { t } from '@/i18n';
@@ -13,6 +13,8 @@ import { Inspector } from '@/editor/Inspector';
 import { ExportDialog } from '@/editor/ExportDialog';
 import { useEditorShortcuts } from '@/editor/useShortcuts';
 import { CloudScreenButton } from '@/backend/CloudPanel';
+import { FeedbackDialog } from '@/backend/FeedbackDialog';
+import { isBackendConfigured } from '@/backend/client';
 import { Tour, type TourStep } from '@/components/Tour';
 
 const EDITOR_TOUR: TourStep[] = [
@@ -61,7 +63,7 @@ function SaveIndicator() {
 }
 
 /** Nižšie menu „⋯“: zriedkavejšie akcie, aby horná lišta ostala prehľadná. */
-function MoreMenu({ onExport, onSettings }: { onExport: () => void; onSettings: () => void }) {
+function MoreMenu({ onExport, onSettings, onFeedback }: { onExport: () => void; onSettings: () => void; onFeedback: () => void }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const rightOpen = useApp((s) => s.inspectorOpen);
@@ -94,6 +96,11 @@ function MoreMenu({ onExport, onSettings }: { onExport: () => void; onSettings: 
           <button type="button" role="menuitem" className={item} data-testid="settings-btn" onClick={() => { setOpen(false); onSettings(); }}>
             <Settings size={18} aria-hidden /> {t('settings.title')}
           </button>
+          {isBackendConfigured && (
+            <button type="button" role="menuitem" className={item} data-testid="feedback-btn" onClick={() => { setOpen(false); onFeedback(); }}>
+              <MessageSquarePlus size={18} aria-hidden /> {t('feedback.open')}
+            </button>
+          )}
         </div>
       )}
     </div>
@@ -109,6 +116,7 @@ export function Editor({ id }: { id: string }) {
   const rightOpen = useApp((s) => s.inspectorOpen);
   const setRightOpen = useApp((s) => s.setInspectorOpen);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   // Na celej obrazovke sa ovládanie po chvíli nečinnosti skryje a vráti sa pohybom myši alebo dotykom.
   const [idle, setIdle] = useState(false);
@@ -194,7 +202,7 @@ export function Editor({ id }: { id: string }) {
                 {fs ? <Minimize size={20} aria-hidden /> : <Maximize size={20} aria-hidden />}
               </button>
             )}
-            <MoreMenu onExport={() => setExportOpen(true)} onSettings={() => setSettingsOpen(true)} />
+            <MoreMenu onExport={() => setExportOpen(true)} onSettings={() => setSettingsOpen(true)} onFeedback={() => setFeedbackOpen(true)} />
           </div>
 
           {/* Dole: jeden sklenený dock (widgety, pozadie, obrazovky, späť/znova). */}
@@ -217,6 +225,7 @@ export function Editor({ id }: { id: string }) {
       </div>
       <Tour id="editor" steps={EDITOR_TOUR} />
       <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      <FeedbackDialog open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
       <ExportDialog screenId={id} open={exportOpen} onClose={() => setExportOpen(false)} />
     </div>
   );

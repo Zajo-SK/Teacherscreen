@@ -2,9 +2,11 @@ import type { Dictionary } from '../index';
 
 import { csW2 } from './cs.w2';
 import { csW3 } from './cs.w3';
+import { csW4 } from './cs.w4';
 export const cs: Dictionary = {
   ...csW2,
   ...csW3,
+  ...csW4,
   'app.name': 'TeacherScreen',
   'app.tagline': 'Interaktivní tabule s widgety pro vaši třídu',
   'common.cancel': 'Zrušit',

@@ -8,5 +8,6 @@ import { w2f } from './sk/w2f';
 import { w2e } from './sk/w2e';
 import { w2g } from './sk/w2g';
 import { w3 } from './sk/w3';
+import { w4 } from './sk/w4';
 
-export const sk = { ...app, ...widgets, ...w2a, ...w2b, ...w2c, ...w2d, ...w2f, ...w2e, ...w2g, ...w3 } as const;
+export const sk = { ...app, ...widgets, ...w2a, ...w2b, ...w2c, ...w2d, ...w2f, ...w2e, ...w2g, ...w3, ...w4 } as const;

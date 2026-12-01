@@ -2,9 +2,11 @@ import type { Dictionary } from '../index';
 
 import { huW2 } from './hu.w2';
 import { huW3 } from './hu.w3';
+import { huW4 } from './hu.w4';
 export const hu: Dictionary = {
   ...huW2,
   ...huW3,
+  ...huW4,
   'app.name': 'TeacherScreen',
   'app.tagline': 'Interaktív tábla widgetekkel az osztályod számára',
   'common.cancel': 'Mégse',

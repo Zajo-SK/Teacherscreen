@@ -2,9 +2,11 @@ import type { Dictionary } from '../index';
 
 import { plW2 } from './pl.w2';
 import { plW3 } from './pl.w3';
+import { plW4 } from './pl.w4';
 export const pl: Dictionary = {
   ...plW2,
   ...plW3,
+  ...plW4,
   'app.name': 'TeacherScreen',
   'app.tagline': 'Interaktywna tablica z widżetami dla Twojej klasy',
   'common.cancel': 'Anuluj',

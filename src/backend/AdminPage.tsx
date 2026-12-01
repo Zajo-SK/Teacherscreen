@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, KeyRound, Trash2, Users } from 'lucide-react';
+import { ArrowLeft, Check, KeyRound, RotateCcw, Trash2, Users } from 'lucide-react';
 import { ConfirmDialog, Modal } from '@/components/ui';
 import { Segmented } from '@/components/forms';
 import { NamesEditor } from '@/widgets/NamesEditor';
@@ -7,7 +7,7 @@ import { ASPECTS } from '@/editor/aspects';
 import { t, getLocale, type TKey } from '@/i18n';
 import { navigate } from '@/lib/router';
 import { useApp } from '@/store/useApp';
-import { api, BackendError, type AdminUser, type AuditRow, type RemoteClassRow, type Role } from './api';
+import { api, BackendError, type AdminUser, type AuditRow, type FeedbackRow, type RemoteClassRow, type Role } from './api';
 import { emailToNick } from './nick';
 import { describeError, useCloud } from './useCloud';
 import type { AspectId, ThemeMode } from '@/types';
@@ -93,6 +93,70 @@ function DeleteUserDialog({ user, onClose, onDone }: { user: AdminUser; onClose:
         </button>
       </div>
     </Modal>
+  );
+}
+
+function FeedbackSection() {
+  const toast = useApp((s) => s.toast);
+  const [rows, setRows] = useState<FeedbackRow[] | null>(null);
+  const [filter, setFilter] = useState<'new' | 'all'>('new');
+  const [shots, setShots] = useState<Record<string, string | null>>({});
+  const [err, setErr] = useState<string | null>(null);
+  const load = useCallback(async () => {
+    try {
+      setRows(await api.adminFeedback());
+      setErr(null);
+    } catch (e) {
+      const msg = e instanceof BackendError ? e.message : String(e);
+      setErr(/feedback|schema cache|PGRST20\d|42P01/i.test(msg) ? 'admin.feedback.missing' : describeError(e));
+    }
+  }, []);
+  useEffect(() => {
+    void load();
+  }, [load]);
+  const fail = (e: unknown) => toast(t(describeError(e) as TKey), { tone: 'error' });
+  const shown = (rows ?? []).filter((r) => filter === 'all' || r.status === 'new');
+  const newCount = (rows ?? []).filter((r) => r.status === 'new').length;
+  return (
+    <section className="card mb-6 p-4" aria-label={t('admin.feedback')} data-testid="admin-feedback">
+      <div className="mb-3 flex flex-wrap items-center gap-3">
+        <h2 className="mr-auto text-lg font-bold">{t('admin.feedback')} ({newCount})</h2>
+        <Segmented<'new' | 'all'> label="" value={filter} onChange={setFilter} options={[{ value: 'new', label: t('admin.feedback.open') }, { value: 'all', label: t('admin.feedback.all') }]} />
+      </div>
+      {err && <p role="alert" className="mb-2 text-danger">{t(err as TKey)}</p>}
+      {rows && shown.length === 0 && !err && <p className="text-sm text-muted">{t('admin.feedback.empty')}</p>}
+      <ul>
+        {shown.map((r) => (
+          <li key={r.id} className={`border-b border-line py-3 ${r.status === 'done' ? 'opacity-60' : ''}`} data-testid="feedback-row">
+            <div className="mb-1 flex flex-wrap items-center gap-2 text-xs text-muted">
+              <span className={`rounded-full px-2 py-0.5 font-bold ${r.kind === 'bug' ? 'bg-danger/15 text-danger' : 'bg-primary/15'}`}>{t(`feedback.kind.${r.kind}` as TKey)}</span>
+              <span>{new Date(r.created_at).toLocaleString(getLocale())}</span>
+              <strong className="text-ink">{r.nick || t('admin.feedback.anon')}</strong>
+              {r.page && <code>{r.page}</code>}
+            </div>
+            <p className="whitespace-pre-wrap break-words">{r.message}</p>
+            {r.has_screenshot && (
+              shots[r.id] ? (
+                <a href={shots[r.id]!} target="_blank" rel="noreferrer"><img src={shots[r.id]!} alt={t('admin.feedback.shot')} className="mt-2 max-h-56 rounded-xl border border-line" /></a>
+              ) : (
+                <button type="button" className="btn mt-2" onClick={async () => { try { setShots({ ...shots, [r.id]: await api.adminFeedbackScreenshot(r.id) }); } catch (e) { fail(e); } }}>
+                  {t('admin.feedback.shot')}
+                </button>
+              )
+            )}
+            <p className="mt-1 break-all text-[11px] text-muted">{r.user_agent}</p>
+            <div className="mt-2 flex gap-2">
+              <button type="button" className="btn" onClick={async () => { try { await api.adminSetFeedbackStatus(r.id, r.status === 'new' ? 'done' : 'new'); void load(); } catch (e) { fail(e); } }}>
+                {r.status === 'new' ? <><Check size={16} aria-hidden /> {t('admin.feedback.done')}</> : <><RotateCcw size={16} aria-hidden /> {t('admin.feedback.reopen')}</>}
+              </button>
+              <button type="button" className="btn btn-danger" aria-label={t('admin.feedback.delete')} onClick={async () => { try { await api.adminDeleteFeedback(r.id); void load(); } catch (e) { fail(e); } }}>
+                <Trash2 size={16} aria-hidden />
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -237,6 +301,7 @@ export function AdminPage() {
               {detail && <p className="mt-1 break-all font-mono text-xs">{detail}</p>}
             </div>
           )}
+          <FeedbackSection />
           <section className="card mb-6 p-4" aria-label={t('cloud.users')}>
             <h2 className="mb-1 text-lg font-bold">{t('cloud.users')} ({users.length})</h2>
             <p className="mb-3 text-sm text-muted">{t('admin.privacyNote')}</p>

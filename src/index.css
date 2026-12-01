@@ -22,7 +22,10 @@
   --widget-bg: rgba(255, 255, 255, 0.72);
   --widget-fg: #1f1b2e;
   --glass-bg: rgba(24, 20, 52, 0.5);
-  --glass-bg-strong: rgba(255, 255, 255, 0.72);
+  --glass-bg-strong: rgba(255, 255, 255, 0.6);
+  --panel-field: rgba(255, 255, 255, 0.62);
+  --panel-field-border: rgba(255, 255, 255, 0.85);
+  --panel-card: rgba(255, 255, 255, 0.3);
   --glass-border: rgba(255, 255, 255, 0.4);
   --glass-fg: #ffffff;
   --glass-shadow: 0 10px 34px rgba(20, 16, 50, 0.22);
@@ -45,7 +48,10 @@
   --widget-bg: rgba(34, 29, 56, 0.66);
   --widget-fg: #f4f1ff;
   --glass-bg: rgba(20, 16, 40, 0.38);
-  --glass-bg-strong: rgba(30, 25, 52, 0.72);
+  --glass-bg-strong: rgba(30, 25, 52, 0.66);
+  --panel-field: rgba(255, 255, 255, 0.1);
+  --panel-field-border: rgba(255, 255, 255, 0.22);
+  --panel-card: rgba(255, 255, 255, 0.06);
   --glass-border: rgba(255, 255, 255, 0.22);
   color-scheme: dark;
 }
@@ -278,3 +284,60 @@ body {
   background: color-mix(in srgb, currentColor 5%, transparent) !important;
   border-radius: 8px;
 }
+
+/* Panel vlastností: sklenený vzhľad zjednotený so zvyškom (sekcie ako jemné karty, priesvitné polia, výrazný vybraný stav). */
+.panel-glass .ts-sec {
+  margin: 0 0.75rem 0.7rem;
+  border: 1px solid var(--glass-border);
+  border-radius: 1.1rem;
+  background: var(--panel-card);
+  overflow: hidden;
+}
+.panel-glass .ts-sec > h3 > button {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+.panel-glass .ts-sec > h3 > button:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+.panel-glass .input {
+  min-height: 2.7rem;
+  border-radius: 0.9rem;
+  border: 1.5px solid var(--panel-field-border);
+  background: var(--panel-field);
+  box-shadow: inset 0 1px 2px rgba(20, 16, 50, 0.06);
+}
+.panel-glass .input:focus {
+  border-color: var(--primary);
+  background: rgba(255, 255, 255, 0.85);
+}
+.dark .panel-glass .input:focus {
+  background: rgba(255, 255, 255, 0.16);
+}
+.panel-glass .btn {
+  min-height: 2.5rem;
+  padding: 0 1rem;
+  font-size: 0.95rem;
+  background: var(--panel-field);
+  border-color: var(--panel-field-border);
+  box-shadow: none;
+}
+.panel-glass .btn:hover {
+  background: rgba(255, 255, 255, 0.8);
+  transform: none;
+  box-shadow: none;
+}
+.dark .panel-glass .btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+.panel-glass .btn[aria-pressed='true'] {
+  background: var(--primary);
+  border-color: transparent;
+  color: #fff;
+}
+.panel-glass .label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+

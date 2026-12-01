@@ -50,6 +50,16 @@ describe('súťažné hry – hranie', () => {
     }
   });
 
+  it('všetci hráči sú vedľa seba v jednom rade (aj štyria), nie 2×2', () => {
+    for (const n of [2, 3, 4]) {
+      const { unmount } = render(<WidgetHarness type="game-track" config={{ players: n }} />);
+      const grid = zone(0).parentElement as HTMLElement;
+      expect(grid.style.gridTemplateColumns).toContain(`repeat(${n},`);
+      expect(grid.style.gridTemplateRows).toContain('repeat(1,');
+      unmount();
+    }
+  });
+
   it('dráha: správna odpoveď posunie len svojho hráča; vyhráva ten, kto prvý dôjde do cieľa', () => {
     vi.useFakeTimers();
     render(<WidgetHarness type="game-track" config={{ players: 2, goal: 3 }} />);
